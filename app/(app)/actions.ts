@@ -1,0 +1,270 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { CAR_TYPES, CONDITIONS, PRIORITIES, STATUSES, isCurrency, isUuid } from "@/lib/cars";
+import { MAX_PRICE, isPrice, isPriceGroup, priceFor } from "@/lib/prices";
+import { getSettings } from "@/lib/currency";
+
+export type FormState =
+  | {
+      error?: string;
+      field?: string; // which input the error belongs to (for aria-invalid)
+      values?: Record<string, string>; // what the user typed, so a failed save doesn't wipe the form
+      ok?: boolean;
+    }
+  | undefined;
+
+const GENERIC_ERROR = "Couldn't save right now. Please try again.";
+
+// ---------- input helpers (whitelist + length limits) ----------
+
+const text = (f: FormData, k: string, max = 120) => {
+  const v = String(f.get(k) ?? "").trim().slice(0, max);
+  return v === "" ? null : v;
+};
+const num = (f: FormData, k: string, min = 0, max = 1_000_000) => {
+  const v = text(f, k, 20);
+  if (v == null) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= min && n <= max ? n : null;
+};
+function oneOf<T extends readonly string[]>(list: T, v: string | null, fallback: T[number]): T[number] {
+  return v && (list as readonly string[]).includes(v) ? (v as T[number]) : fallback;
+}
+
+// Photos may only come from the Hot Wheels wiki CDN, or from the signed-in user's own folder
+// in our Storage bucket (car-photos/<user id>/…), never another user's upload
+const SUPABASE_HOST = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://invalid.local").host;
+const WIKI_IMAGE_HOST = "static.wikia.nocookie.net";
+
+function safePhotoUrl(v: string | null, userId: string) {
+  const url = safeUrl(v, [SUPABASE_HOST, WIKI_IMAGE_HOST]);
+  if (!url) return null;
+  const u = new URL(url);
+  if (u.host === WIKI_IMAGE_HOST) return url;
+  return u.pathname.startsWith(`/storage/v1/object/public/car-photos/${userId}/`) && !u.pathname.includes("..") ? url : null;
+}
+
+function safeUrl(v: string | null, hosts?: string[]) {
+  if (!v) return null;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:") return null;
+    if (hosts && !hosts.includes(u.host)) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+function formValues(f: FormData) {
+  const out: Record<string, string> = {};
+  for (const [k, v] of f.entries()) if (typeof v === "string" && !k.startsWith("$")) out[k] = v;
+  return out;
+}
+
+// Server actions are public endpoints: confirm who is calling before doing anything.
+// (Row Level Security in the database is the second line of defence.)
+async function requireUser() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/");
+  return { supabase, userId: data.user.id };
+}
+
+// Log database errors on the server only; callers show users a generic message
+function failed(where: string, error: { message: string } | null) {
+  if (error) console.error(`${where}:`, error.message);
+  return error != null;
+}
+
+// ---------- Cars ----------
+
+function carFromForm(f: FormData, userId: string) {
+  const status = oneOf(STATUSES, text(f, "status"), "in_collection");
+  const photo_url = safePhotoUrl(text(f, "photo_url", 500), userId);
+  return {
+    name: text(f, "name"),
+    series: text(f, "series"),
+    year: num(f, "year", 1968, 2100),
+    toy_number: text(f, "toy_number", 20),
+    colour: text(f, "colour", 60),
+    type: oneOf(CAR_TYPES, text(f, "type"), "mainline"),
+    condition: oneOf(CONDITIONS, text(f, "condition"), "carded"),
+    quantity: Math.round(num(f, "quantity", 0, 9999) ?? 1),
+    purchase_price: num(f, "purchase_price"),
+    notes: text(f, "notes", 2000),
+    photo_url,
+    image_source: photo_url ? (text(f, "image_source") === "wiki" ? "wiki" : "upload") : "none",
+    wiki_url: safeUrl(text(f, "wiki_url", 500)),
+    status,
+    asking_price: status === "for_sale" ? num(f, "asking_price") : null,
+    sold_price: status === "sold" ? num(f, "sold_price") : null,
+    sold_at: status === "sold" ? new Date().toISOString() : null,
+  };
+}
+
+export async function saveCar(_prev: FormState, f: FormData): Promise<FormState> {
+  const { supabase, userId } = await requireUser();
+  const values = formValues(f);
+  const car = carFromForm(f, userId);
+  if (!car.name) return { error: "Please enter the car's name.", field: "name", values };
+  if (text(f, "year") && car.year == null) {
+    return { error: "Year should be between 1968 and 2100.", field: "year", values };
+  }
+
+  const id = text(f, "id", 36);
+  if (id) {
+    if (!isUuid(id)) return { error: GENERIC_ERROR, values };
+    // Keep the original sold date if it was already sold
+    const { data: prev } = await supabase.from("cars").select("status, sold_at").eq("id", id).maybeSingle();
+    if (prev?.status === "sold" && car.status === "sold") car.sold_at = prev.sold_at;
+  }
+  const { error } = id
+    ? await supabase.from("cars").update(car).eq("id", id)
+    : await supabase.from("cars").insert(car);
+  if (failed("saveCar", error)) return { error: GENERIC_ERROR, values };
+  revalidatePath("/", "layout");
+  redirect("/collection");
+}
+
+export async function deleteCar(id: string) {
+  if (!isUuid(id)) return;
+  const { supabase } = await requireUser();
+  failed("deleteCar", (await supabase.from("cars").delete().eq("id", id)).error);
+  revalidatePath("/", "layout");
+  redirect("/collection");
+}
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+// Compare-and-swap: only write if nobody changed the quantity since we read it (another tab,
+// another device, a fast double tap), otherwise read again. Keeps every +/- tap counted.
+// Returns the quantity now saved, or null if the car is gone or the write failed.
+async function bumpQuantity(supabase: Supabase, id: string, delta: number) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data } = await supabase.from("cars").select("quantity").eq("id", id).maybeSingle();
+    if (!data) return null;
+    const next = Math.min(9999, Math.max(0, data.quantity + delta));
+    if (next === data.quantity) return next;
+    const { data: written, error } = await supabase
+      .from("cars")
+      .update({ quantity: next })
+      .eq("id", id)
+      .eq("quantity", data.quantity)
+      .select("id");
+    if (failed("bumpQuantity", error)) return null;
+    if (written?.length) return next;
+  }
+  return null;
+}
+
+export async function changeQuantity(id: string, delta: number) {
+  if (!isUuid(id) || (delta !== 1 && delta !== -1)) return;
+  const { supabase } = await requireUser();
+  await bumpQuantity(supabase, id, delta);
+  revalidatePath("/", "layout");
+}
+
+export type QuickAddResult = { ok: true; id: string; quantity: number } | { ok: false; error: string };
+
+// One tap from the catalog: save the car to the collection (carded, qty 1, in collection).
+// If the same car is already there, count one more instead of adding a duplicate.
+export async function quickAddCar(input: Record<string, unknown>): Promise<QuickAddResult> {
+  const { supabase, userId } = await requireUser();
+  // Run the input through the same whitelist and limits as the form
+  const f = new FormData();
+  for (const k of ["name", "series", "year", "toy_number", "colour", "notes", "type", "photo_url", "wiki_url"]) {
+    const v = input?.[k];
+    if (typeof v === "string" || typeof v === "number") f.set(k, String(v));
+  }
+  f.set("image_source", "wiki");
+  const car = carFromForm(f, userId);
+  // Priced by its line (Car Culture, Boulevard…), falling back to its type
+  const line = typeof input?.line === "string" ? input.line : null;
+  car.purchase_price = priceFor((await getSettings()).prices, { line, type: car.type });
+  if (!car.name) return { ok: false, error: "This car has no name." };
+
+  let match = supabase.from("cars").select("id").eq("name", car.name).neq("status", "sold");
+  match = car.toy_number ? match.eq("toy_number", car.toy_number) : car.year ? match.eq("year", car.year) : match;
+  const { data: existing } = await match.order("created_at").limit(1).maybeSingle();
+
+  let result: QuickAddResult;
+  if (existing) {
+    const quantity = await bumpQuantity(supabase, existing.id, 1);
+    result = quantity == null ? { ok: false, error: GENERIC_ERROR } : { ok: true, id: existing.id, quantity };
+  } else {
+    const { data, error } = await supabase.from("cars").insert(car).select("id").single();
+    result = failed("quickAddCar", error) || !data ? { ok: false, error: GENERIC_ERROR } : { ok: true, id: data.id, quantity: car.quantity };
+  }
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+// ---------- Wishlist ----------
+
+export async function addWish(_prev: FormState, f: FormData): Promise<FormState> {
+  const values = formValues(f);
+  const name = text(f, "name");
+  if (!name) return { error: "Please enter a name.", field: "name", values };
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("wishlist").insert({
+    name,
+    series: text(f, "series"),
+    year: num(f, "year", 1968, 2100),
+    type: oneOf(CAR_TYPES, text(f, "type"), "mainline"),
+    priority: oneOf(PRIORITIES, text(f, "priority"), "medium"),
+  });
+  if (failed("addWish", error)) return { error: GENERIC_ERROR, values };
+  revalidatePath("/wishlist");
+  return { ok: true };
+}
+
+export async function toggleWishFound(id: string, found: boolean) {
+  if (!isUuid(id)) return;
+  const { supabase } = await requireUser();
+  failed("toggleWishFound", (await supabase.from("wishlist").update({ found: Boolean(found) }).eq("id", id)).error);
+  revalidatePath("/wishlist");
+}
+
+export async function deleteWish(id: string) {
+  if (!isUuid(id)) return;
+  const { supabase } = await requireUser();
+  failed("deleteWish", (await supabase.from("wishlist").delete().eq("id", id)).error);
+  revalidatePath("/wishlist");
+}
+
+// ---------- Settings ----------
+
+export async function setCurrency(currency: string): Promise<{ ok: boolean; error?: string }> {
+  if (!isCurrency(currency)) return { ok: false, error: "Pick a currency from the list." };
+  const { supabase, userId } = await requireUser();
+  const { data, error } = await supabase.from("profiles").update({ currency }).eq("id", userId).select("id");
+  failed("setCurrency", error);
+  // 42703 / PGRST204: the profiles.currency column is missing (migration 002 not run yet)
+  if (error && (error.code === "42703" || error.code === "PGRST204")) {
+    return { ok: false, error: "Currency isn't set up in the database yet. Run supabase/migrations/002_profile_currency.sql in Supabase." };
+  }
+  if (error || !data?.length) return { ok: false, error: "Couldn't save your currency. Please try again." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// Default purchase price for one product line; null clears it (no default).
+export async function setDefaultPrice(group: string, price: number | null): Promise<{ ok: boolean; error?: string }> {
+  if (!isPriceGroup(group)) return { ok: false, error: "Pick a series from the list." };
+  if (price != null && !isPrice(price)) return { ok: false, error: `Price should be a number from 0 to ${MAX_PRICE.toLocaleString("en-US")}.` };
+  const { supabase, userId } = await requireUser();
+  const { data: row, error: readError } = await supabase.from("profiles").select("default_prices").eq("id", userId).maybeSingle();
+  if (readError && (readError.code === "42703" || readError.code === "PGRST204")) {
+    return { ok: false, error: "Default prices aren't set up in the database yet. Run supabase/migrations/002_profile_currency.sql in Supabase." };
+  }
+  const current = row?.default_prices && typeof row.default_prices === "object" ? (row.default_prices as Record<string, unknown>) : {};
+  const next = { ...current, [group]: price == null ? null : Math.round(price * 100) / 100 };
+  const { data, error } = await supabase.from("profiles").update({ default_prices: next }).eq("id", userId).select("id");
+  if (failed("setDefaultPrice", readError ?? error) || !data?.length) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

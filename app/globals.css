@@ -1,26 +1,280 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Dark mode is driven by data-theme on <html> (set by ThemeScript / ThemeToggle) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------------------------------------------------------------
+   Design tokens. Dark is the default; light overrides it.
+   Use the semantic classes everywhere: bg-bg, bg-surface, bg-raised,
+   border-line, text-fg, text-muted, text-subtle, bg-accent, text-accent
+   --------------------------------------------------------------- */
+:root,
+[data-theme="dark"] {
+  --bg: #0b0b0c;
+  --surface: #131315;
+  --raised: #1b1b1e;
+  --line: #26262b;
+  --fg: #f4f4f5;
+  --muted: #a1a1aa;
+  --subtle: #8b8b94;
+  --accent: #f97316;
+  --accent-fg: #0b0b0c;
+  --accent-soft: rgb(249 115 22 / 0.14);
+  --ok: #4ade80;
+  --ok-soft: rgb(74 222 128 / 0.12);
+  --info: #60a5fa;
+  --info-soft: rgb(96 165 250 / 0.12);
+  --danger: #f87171;
+  --danger-soft: rgb(248 113 113 / 0.12);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --raised: #f4f4f5;
+  --line: #e4e4e7;
+  --fg: #18181b;
+  --muted: #52525b;
+  --subtle: #6b6b74;
+  --accent: #c2410c;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(194 65 12 / 0.07);
+  --ok: #15803d;
+  --ok-soft: rgb(21 128 61 / 0.07);
+  --info: #2563eb;
+  --info-soft: rgb(37 99 235 / 0.07);
+  --danger: #b91c1c;
+  --danger-soft: rgb(185 28 28 / 0.08);
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Smooth colour change when switching theme */
+body,
+.theme-fade {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ---------- Background pattern ----------
+   Flame swooshes and little cars drifting slowly to the right behind every page
+   (an original design: solid in light mode, outlined in dark mode). It sits behind the
+   content (z-index -1); cards have solid backgrounds so it only shows in the gaps.
+   The shape is a mask filled with the text colour, so it follows the theme. */
+:root,
+[data-theme="dark"] {
+  --pattern-tile: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22220%22%3E%3Cpath%20transform%3D%22translate%2810%2040%29%20rotate%28-8%29%20scale%280.6%29%22%20d%3D%22M4%2046C10%2030%2020%2020%2034%2014C30%2022%2030%2028%2034%2032C60%2022%20100%2022%20130%2014C160%204%20190%204%20198%2026C204%2044%20192%2062%20172%2066C182%2056%20182%2046%20170%2044C130%2050%20100%2064%2060%2072C44%2075%2030%2076%2014%2074C24%2068%2030%2062%2034%2058C22%2058%2012%2054%204%2046Z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20transform%3D%22translate%28220%2030%29%20rotate%28-8%29%20scale%280.6%29%22%20d%3D%22M4%2046C10%2030%2020%2020%2034%2014C30%2022%2030%2028%2034%2032C60%2022%20100%2022%20130%2014C160%204%20190%204%20198%2026C204%2044%20192%2062%20172%2066C182%2056%20182%2046%20170%2044C130%2050%20100%2064%2060%2072C44%2075%2030%2076%2014%2074C24%2068%2030%2062%2034%2058C22%2058%2012%2054%204%2046Z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20transform%3D%22translate%28110%20140%29%20rotate%28-8%29%20scale%280.6%29%22%20d%3D%22M4%2046C10%2030%2020%2020%2034%2014C30%2022%2030%2028%2034%2032C60%2022%20100%2022%20130%2014C160%204%20190%204%20198%2026C204%2044%20192%2062%20172%2066C182%2056%20182%2046%20170%2044C130%2050%20100%2064%2060%2072C44%2075%2030%2076%2014%2074C24%2068%2030%2062%2034%2058C22%2058%2012%2054%204%2046Z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cg%20transform%3D%22translate%28300%20150%29%20rotate%28-8%29%20scale%280.55%29%22%3E%3Cpath%20d%3D%22M2%2020C2%2015%206%2013%2014%2012L26%207C32%204%2044%204%2052%208L60%2012C68%2012%2074%2014%2076%2018L76%2021L2%2021Z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%2830%20172%29%20rotate%28-8%29%20scale%280.55%29%22%3E%3Cpath%20d%3D%22M2%2020C2%2015%206%2013%2014%2012L26%207C32%204%2044%204%2052%208L60%2012C68%2012%2074%2014%2076%2018L76%2021L2%2021Z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28160%2072%29%20rotate%28-8%29%20scale%280.55%29%22%3E%3Cpath%20d%3D%22M2%2020C2%2015%206%2013%2014%2012L26%207C32%204%2044%204%2052%208L60%2012C68%2012%2074%2014%2076%2018L76%2021L2%2021Z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --pattern-opacity: 0.1;
+}
+[data-theme="light"] {
+  --pattern-tile: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22220%22%3E%3Cpath%20transform%3D%22translate%2810%2040%29%20rotate%28-8%29%20scale%280.6%29%22%20d%3D%22M4%2046C10%2030%2020%2020%2034%2014C30%2022%2030%2028%2034%2032C60%2022%20100%2022%20130%2014C160%204%20190%204%20198%2026C204%2044%20192%2062%20172%2066C182%2056%20182%2046%20170%2044C130%2050%20100%2064%2060%2072C44%2075%2030%2076%2014%2074C24%2068%2030%2062%2034%2058C22%2058%2012%2054%204%2046Z%22%20fill%3D%22%23000%22%2F%3E%3Cpath%20transform%3D%22translate%28220%2030%29%20rotate%28-8%29%20scale%280.6%29%22%20d%3D%22M4%2046C10%2030%2020%2020%2034%2014C30%2022%2030%2028%2034%2032C60%2022%20100%2022%20130%2014C160%204%20190%204%20198%2026C204%2044%20192%2062%20172%2066C182%2056%20182%2046%20170%2044C130%2050%20100%2064%2060%2072C44%2075%2030%2076%2014%2074C24%2068%2030%2062%2034%2058C22%2058%2012%2054%204%2046Z%22%20fill%3D%22%23000%22%2F%3E%3Cpath%20transform%3D%22translate%28110%20140%29%20rotate%28-8%29%20scale%280.6%29%22%20d%3D%22M4%2046C10%2030%2020%2020%2034%2014C30%2022%2030%2028%2034%2032C60%2022%20100%2022%20130%2014C160%204%20190%204%20198%2026C204%2044%20192%2062%20172%2066C182%2056%20182%2046%20170%2044C130%2050%20100%2064%2060%2072C44%2075%2030%2076%2014%2074C24%2068%2030%2062%2034%2058C22%2058%2012%2054%204%2046Z%22%20fill%3D%22%23000%22%2F%3E%3Cg%20transform%3D%22translate%28300%20150%29%20rotate%28-8%29%20scale%280.55%29%22%3E%3Cpath%20d%3D%22M2%2020C2%2015%206%2013%2014%2012L26%207C32%204%2044%204%2052%208L60%2012C68%2012%2074%2014%2076%2018L76%2021L2%2021Z%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22%23000%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%2830%20172%29%20rotate%28-8%29%20scale%280.55%29%22%3E%3Cpath%20d%3D%22M2%2020C2%2015%206%2013%2014%2012L26%207C32%204%2044%204%2052%208L60%2012C68%2012%2074%2014%2076%2018L76%2021L2%2021Z%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22%23000%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28160%2072%29%20rotate%28-8%29%20scale%280.55%29%22%3E%3Cpath%20d%3D%22M2%2020C2%2015%206%2013%2014%2012L26%207C32%204%2044%204%2052%208L60%2012C68%2012%2074%2014%2076%2018L76%2021L2%2021Z%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22%23000%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2222%22%20r%3D%225.5%22%20fill%3D%22%23000%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --pattern-opacity: 0.055;
+}
+@keyframes pattern-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(400px); }
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 0 -400px; /* one tile wider than the screen, so the slide loops without a seam */
+  z-index: -1;
+  pointer-events: none;
+  background: var(--fg);
+  opacity: var(--pattern-opacity);
+  -webkit-mask: var(--pattern-tile) 0 0 / 400px 220px repeat;
+  mask: var(--pattern-tile) 0 0 / 400px 220px repeat;
+  animation: pattern-slide 40s linear infinite;
+  will-change: transform;
+}
+
+/* ---------- Small reusable building blocks ---------- */
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-[color,background-color,border-color,opacity,transform,box-shadow]
+      duration-150 active:scale-[0.97]
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply relative overflow-hidden bg-accent text-accent-fg shadow-[0_6px_20px_-8px_var(--accent)] hover:opacity-95
+      hover:shadow-[0_10px_28px_-8px_var(--accent)];
+  }
+  /* A streak of light sweeps across primary buttons on hover */
+  .btn-primary::after {
+    content: "";
+    @apply pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/25 opacity-0;
+  }
+  .btn-primary:hover::after {
+    animation: shine 0.7s ease-out;
+  }
+  .btn-ghost {
+    @apply border border-line bg-surface text-fg hover:bg-raised;
+  }
+  .btn-danger {
+    @apply border border-line bg-surface text-danger hover:bg-danger-soft;
+  }
+  .icon-btn {
+    @apply inline-flex size-11 items-center justify-center rounded-xl text-muted transition-[color,background-color,transform] duration-150
+      hover:bg-raised hover:text-fg active:scale-90
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  }
+  .field {
+    @apply h-11 w-full rounded-xl border border-line bg-bg px-3 text-base text-fg transition-[border-color,box-shadow] duration-150
+      placeholder:text-subtle focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:outline-none sm:text-sm;
+  }
+  textarea.field {
+    @apply h-auto min-h-24 py-2.5;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-muted;
+  }
+  /* Cards that link somewhere lift a little on hover */
+  .card-hover {
+    @apply transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-subtle
+      hover:shadow-[0_12px_30px_-14px_rgb(0_0_0/0.5)] active:translate-y-0;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------- Motion ---------- */
+@keyframes shine {
+  0% { left: -50%; opacity: 0; }
+  20% { opacity: 1; }
+  100% { left: 130%; opacity: 0; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  0% { transform: scale(0.4); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+@keyframes drive-in {
+  0% { opacity: 0; transform: translateX(-70%) rotate(-4deg); filter: blur(6px); }
+  60% { opacity: 1; transform: translateX(4%) rotate(1deg); filter: none; }
+  80% { transform: translateX(-1.5%) rotate(-0.5deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes glow {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.08); }
+}
+@keyframes streak {
+  from { transform: translateX(110vw); }
+  to { transform: translateX(-60vw); }
+}
+@keyframes spin-in {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Fade-and-rise entrance; --delay staggers a group */
+.anim-rise { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--delay, 0ms); }
+.anim-pop-in { animation: pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top right; }
+.anim-pop { animation: pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.anim-spin-in { animation: spin-in 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.anim-drive-in { animation: drive-in 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-page { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Children appear one after another (lists, grids) */
+.stagger > * { animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: 360ms; }
+.stagger > :nth-child(1) { animation-delay: 0ms; }
+.stagger > :nth-child(2) { animation-delay: 30ms; }
+.stagger > :nth-child(3) { animation-delay: 60ms; }
+.stagger > :nth-child(4) { animation-delay: 90ms; }
+.stagger > :nth-child(5) { animation-delay: 120ms; }
+.stagger > :nth-child(6) { animation-delay: 150ms; }
+.stagger > :nth-child(7) { animation-delay: 180ms; }
+.stagger > :nth-child(8) { animation-delay: 210ms; }
+.stagger > :nth-child(9) { animation-delay: 240ms; }
+.stagger > :nth-child(10) { animation-delay: 270ms; }
+.stagger > :nth-child(11) { animation-delay: 300ms; }
+.stagger > :nth-child(12) { animation-delay: 330ms; }
+
+/* Landing: soft glow behind the car and speed streaks across the screen */
+.hero-glow {
+  position: absolute; left: 50%; top: 38%; width: min(60rem, 140vw); aspect-ratio: 1.6;
+  background: radial-gradient(closest-side, var(--accent-soft), transparent 70%);
+  animation: glow 6s ease-in-out infinite; pointer-events: none;
+}
+.streak {
+  position: absolute; height: 1px; width: 40vw; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.35;
+  animation: streak var(--speed, 2.6s) linear infinite; animation-delay: var(--delay, 0s);
+}
+
+/* Day / night switch: the new theme grows as a circle from the button (see components/theme.tsx) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) { z-index: 2; }
+
+/* Expanding circle used when entering the app from the landing page */
+.portal {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--accent);
+  clip-path: circle(var(--r, 0px) at var(--x, 50%) var(--y, 50%));
+  transition: clip-path 0.7s cubic-bezier(0.7, 0, 0.3, 1);
+}
+
+/* ---------- Landing hero animation (DriftCar) ---------- */
+@keyframes flicker {
+  0%, 100% { transform: scaleX(1) scaleY(1); opacity: 1; }
+  25% { transform: scaleX(1.12) scaleY(0.9); opacity: 0.9; }
+  50% { transform: scaleX(0.92) scaleY(1.08); opacity: 1; }
+  75% { transform: scaleX(1.06) scaleY(0.95); opacity: 0.85; }
+}
+@keyframes puff {
+  0% { transform: translateX(0) scale(0.6); opacity: 0; }
+  30% { opacity: 0.35; }
+  100% { transform: translateX(-40px) scale(1.4); opacity: 0; }
+}
+.flame { animation: flicker 0.35s ease-in-out infinite; }
+.flame-2 { animation-duration: 0.28s; animation-delay: -0.1s; }
+.smoke { transform-box: fill-box; transform-origin: center; animation: puff 1.8s ease-out infinite; }
+.smoke-2 { animation-delay: -0.6s; }
+.smoke-3 { animation-delay: -1.2s; }
+.smoke-4 { animation-delay: -0.3s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .flame, .smoke, .anim-rise, .anim-pop-in, .anim-pop, .anim-spin-in, .anim-drive-in, .anim-page, .stagger > *, .hero-glow,
+  .btn-primary:hover::after { animation: none !important; }
+  .streak { display: none; }
+  body::before { animation: none; }
+  .btn, .icon-btn, .card-hover { transform: none !important; }
+  .smoke { opacity: 0.25; }
 }

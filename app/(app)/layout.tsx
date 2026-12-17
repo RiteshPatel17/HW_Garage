@@ -1,0 +1,33 @@
+import { Suspense } from "react";
+import { AddFab, Navbar, NavbarSkeleton } from "@/components/navbar";
+import { getNavUser } from "@/lib/user";
+import { EnterReveal } from "@/components/portal";
+
+// Layout for every signed-in page: navbar on top, content, floating "+" on phones.
+// (The landing page at "/" sits outside this group, so it has no navbar.)
+export default function AppLayout({ children }: LayoutProps<"/">) {
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-fg"
+      >
+        Skip to content
+      </a>
+      <Suspense fallback={<NavbarSkeleton />}>
+        <NavbarWithUser />
+      </Suspense>
+      <main id="main" tabIndex={-1} className="mx-auto outline-none w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 sm:pt-10 md:pb-16">
+        {children}
+      </main>
+      <Suspense>
+        <AddFab />
+      </Suspense>
+      <EnterReveal />
+    </>
+  );
+}
+
+async function NavbarWithUser() {
+  return <Navbar user={await getNavUser()} />;
+}

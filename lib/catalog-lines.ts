@@ -1,0 +1,76 @@
+// Product lines the catalog can browse, and the shared catalog types.
+// Safe to import from client components (no fetching here; see lib/catalog.ts for that).
+
+import type { CarType } from "./cars";
+
+export const FIRST_YEAR = 1968;
+export const latestYear = () => new Date().getFullYear();
+
+export type CatalogCar = {
+  name: string;
+  line: string | null; // product line name for non-mainline cars ("Car Culture")
+  series: string | null; // mainline: the mini collection; other lines: the sub-series or mix ("Fast Wagons", "Mix 3")
+  seriesNumber: string | null;
+  collectorNumber: string | null; // mainline only
+  toyNumber: string | null;
+  year: number;
+  type: CarType;
+  caseLetter: string | null; // mainline: the case (mix) the car first shipped in, when known
+  colour: string | null;
+  detail: string | null; // "Theme: …", "Film: …", "Driver: …" or "Property: …", when the line has one
+  thumb: string | null; // small image for the result list
+  photo: string | null; // larger image saved as the car's photo
+  // release: this exact car, loose · model: the casting's main photo (colour may differ) · card: still in its blister pack
+  photoSource: "release" | "model" | "card" | null;
+  wikiUrl: string | null;
+};
+
+export type CatalogLine = {
+  id: string;
+  name: string;
+  // Hot Wheels Wiki page titles for one year of this line; {y} is the year. The first that exists wins.
+  pages: readonly string[];
+  since: number; // earliest year worth checking
+  type: CarType;
+};
+
+export const LINES = [
+  { id: "mainline", name: "Mainline", pages: ["List of {y} Hot Wheels"], since: FIRST_YEAR, type: "mainline" },
+  { id: "car-culture", name: "Car Culture", pages: ["{y} Car Culture"], since: 2013, type: "premium" },
+  { id: "boulevard", name: "Boulevard", pages: ["{y} Hot Wheels Boulevard"], since: 2009, type: "premium" },
+  { id: "pop-culture", name: "Pop Culture", pages: ["{y} Pop Culture"], since: 2010, type: "premium" },
+  { id: "team-transport", name: "Team Transport", pages: ["{y} Car Culture: Team Transport"], since: 2016, type: "premium" },
+  {
+    id: "fast-furious",
+    name: "Fast & Furious",
+    pages: ["{y} Fast & Furious Premium Series", "{y} Fast & Furious"],
+    since: 2011,
+    type: "premium",
+  },
+  { id: "cc-2-packs", name: "Car Culture 2-Packs", pages: ["{y} Car Culture 2-Packs"], since: 2016, type: "premium" },
+  { id: "f1", name: "Formula 1", pages: ["{y} Formula One Collection", "{y} F1"], since: 2022, type: "premium" },
+  { id: "rlc", name: "Red Line Club", pages: ["{y} HWC/RLC Releases"], since: 2000, type: "rlc" },
+  { id: "racerverse", name: "RacerVerse", pages: ["{y} Hot Wheels RacerVerse"], since: 2022, type: "other" },
+  { id: "monster-trucks", name: "Monster Trucks", pages: ["{y} Hot Wheels Monster Trucks"], since: 2009, type: "other" },
+] as const satisfies readonly CatalogLine[];
+
+export type LineId = (typeof LINES)[number]["id"];
+
+export const findLine = (id: string | null | undefined): CatalogLine | undefined => LINES.find((l) => l.id === id);
+
+// What a catalog car saves as, clamped to the car form's field limits.
+// Shared by the "Add a car" form and the one-tap Quick add.
+export function catalogDefaults(car: CatalogCar) {
+  return {
+    name: car.name.slice(0, 120),
+    // premium sub-series read better with their line: "Car Culture · Fast Wagons", "Boulevard · Mix 2"
+    series: (car.line ? [car.line, car.series].filter(Boolean).join(" · ") : car.series)?.slice(0, 120) || null,
+    year: car.year,
+    toy_number: car.toyNumber?.slice(0, 20) ?? null,
+    colour: car.colour?.slice(0, 60) ?? null,
+    notes: car.detail,
+    type: car.type,
+    photo_url: car.photo,
+    wiki_url: car.wikiUrl,
+  };
+}

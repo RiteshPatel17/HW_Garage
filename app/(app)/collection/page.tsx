@@ -1,0 +1,54 @@
+import { Suspense } from "react";
+import { getCars } from "@/lib/data";
+import { FilterBar } from "@/components/filter-bar";
+import { CarGrid, CarRows } from "@/components/car-list";
+import { getCurrency } from "@/lib/currency";
+import { EmptyState, PageHeader } from "@/components/ui";
+import { CarGridSkeleton, FilterBarSkeleton } from "@/components/skeletons";
+
+type Params = Promise<{ [key: string]: string | string[] | undefined }>;
+
+export default function CollectionPage({ searchParams }: { searchParams: Params }) {
+  return (
+    <>
+      <PageHeader title="Collection" subtitle="Every car in your garage" />
+      <Suspense fallback={<FilterBarSkeleton />}>
+        <FilterBar />
+      </Suspense>
+      <Suspense fallback={<CarGridSkeleton />}>
+        <Results searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+async function Results({ searchParams }: { searchParams: Params }) {
+  const sp = await searchParams;
+  const filters = { q: first(sp.q), status: first(sp.status), type: first(sp.type) };
+  const [cars, currency] = await Promise.all([getCars(filters), getCurrency()]);
+  const filtered = Boolean(filters.q || filters.status || filters.type);
+
+  if (cars.length === 0) {
+    return filtered ? (
+      <EmptyState title="No matches" text="Try a different search or clear the filters." href="/collection" cta="Clear filters" />
+    ) : (
+      <EmptyState
+        title="No cars yet"
+        text="Add your first car — type its name or snap a photo."
+        href="/cars/new"
+        cta="Add a car"
+      />
+    );
+  }
+
+  return (
+    <>
+      <p className="mb-3 text-sm text-subtle">
+        {cars.length} {cars.length === 1 ? "model" : "models"}
+      </p>
+      {first(sp.view) === "list" ? <CarRows cars={cars} currency={currency} /> : <CarGrid cars={cars} currency={currency} />}
+    </>
+  );
+}

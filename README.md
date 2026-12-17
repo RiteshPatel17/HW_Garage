@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🏁 Hot Wheels Garage
 
-## Getting Started
+Track your Hot Wheels collection, manage inventory and get ready to sell, from your phone or desktop.
 
-First, run the development server:
+Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep quantity, condition, prices and notes for every car. Dark by default, with a light mode.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?logo=tailwindcss&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Auth_%26_Postgres-3FCF8E?logo=supabase&logoColor=white)
+
+---
+
+## ✨ Features
+
+**Collection**
+- 🔍 **Catalog lookup**: pick a line (Mainline, Car Culture, Boulevard, Pop Culture, Team Transport, Fast & Furious, RLC…), a year and a case or series. Photos, toy numbers and details fill in for you.
+- ⚡ **Quick add**: one tap on **+** adds a car to your collection. Adding the same car again counts one more.
+- 🏆 **TH / STH first**: Treasure Hunts and Super Treasure Hunts sit at the top of each mainline year, with case letters (A, B, C…).
+- 📸 **Photos**: from the wiki, from your camera, or found on the wiki by name.
+- 📦 **Inventory**: quantity, condition (carded, loose, damaged card), purchase price and notes.
+- 💰 **Selling**: mark cars for sale or sold, with asking and sold prices.
+- ❤️ **Wishlist**: cars you're hunting, with priorities.
+
+**Settings**
+- 💱 **Currency per user**: USD, CAD, INR, EUR, GBP and more.
+- 🏷️ **Default prices per series**, filled in when you add a car (e.g. Mainline $2, Car Culture $8).
+
+**Also**
+- 📰 **News**: the latest Hot Wheels news from collector sites.
+- 🌗 **Dark / light mode** with an animated switch, skeleton loading screens, and a sliding background pattern.
+- 📱 **Works on phone and desktop**, and respects "reduce motion".
+
+## 🧰 Tech stack
+
+| Part | Used |
+|---|---|
+| Framework | [Next.js 16](https://nextjs.org) (App Router, Server Actions) |
+| UI | React 19, Tailwind CSS 4 |
+| Auth and database | [Supabase](https://supabase.com): Google sign-in, Postgres with Row Level Security, Storage for photos |
+| Car data | [Hot Wheels Wiki](https://hotwheels.fandom.com) (CC BY-SA), case letters from [164custom](https://164custom.com) |
+| Hosting | [Vercel](https://vercel.com) |
+
+## 🚀 Run it on your computer
+
+**You need:** [Node.js](https://nodejs.org) 20 or newer, and a free [Supabase](https://supabase.com) project.
+
+1. **Install packages**
+   ```bash
+   npm install
+   ```
+
+2. **Add your keys.** Copy `.env.example` to `.env.local` and fill in the two values from Supabase (Project Settings → API):
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   ```
+   > ⚠️ Use the **publishable** key only. Never put the secret key in this app, and never commit `.env.local`.
+
+3. **Set up the database.** In Supabase → SQL Editor, run:
+   - `supabase/schema.sql` (tables, security rules, photo storage)
+   - `supabase/migrations/002_profile_currency.sql` (currency and default prices)
+
+4. **Turn on Google sign-in.** In Supabase → Authentication → Sign In / Providers → Google, add your Google OAuth client.
+
+5. **Start it**
+   ```bash
+   npm run dev
+   ```
+   Then open <http://localhost:3000>.
+
+## ☁️ Deploy to Vercel
+
+1. Push this repo to GitHub.
+2. On [vercel.com](https://vercel.com): **Add New → Project**, then import the repo.
+3. Add the two environment variables from step 2 above, then click **Deploy**.
+4. In Supabase → Authentication → URL Configuration:
+   - Set **Site URL** to your Vercel address.
+   - Add `https://<your-app>.vercel.app/**` to **Redirect URLs**.
+
+Every `git push` to `main` redeploys automatically.
+
+## 🗂️ Project structure
+
+```
+app/
+  page.tsx            Landing page (sign in)
+  (app)/              Signed-in pages: dashboard, collection, wishlist, news, profile, cars
+  (app)/actions.ts    Server actions: save, quick add, quantity, settings
+  api/catalog/        Catalog, years and photo lookups (wiki)
+  auth/               Google sign-in callback and sign out
+components/           UI: car form, catalog picker, navbar, skeletons…
+lib/                  Data helpers: catalog parsing, prices, news, Supabase clients
+supabase/             Database schema and migrations
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🔒 Privacy and security
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Each user sees **only their own** cars, wishlist and photos. This is enforced in the database with Row Level Security, not only in the app.
+- Uploaded photos go to a folder that belongs to the signed-in user.
+- Server actions check who is signed in and validate every field.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🙏 Credits
 
-## Learn More
+- Car names, details and photos: [Hot Wheels Wiki](https://hotwheels.fandom.com), licensed CC BY-SA.
+- Case letters: [164custom.com](https://164custom.com).
+- News: Orange Track Diecast, Diecast Society and Google News feeds.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Hot Wheels is a trademark of Mattel, Inc. This is an unofficial fan project and is not affiliated with or endorsed by Mattel.

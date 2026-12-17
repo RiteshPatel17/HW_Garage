@@ -1,0 +1,80 @@
+import { Suspense } from "react";
+import { getNavUser } from "@/lib/user";
+import { ThemePicker } from "@/components/theme";
+import { Avatar, PageHeader, SignOutButton } from "@/components/ui";
+import { AccountSkeleton, Bar } from "@/components/skeletons";
+import { CurrencyPicker } from "@/components/currency-picker";
+import { DefaultPricesForm } from "@/components/default-prices-form";
+import { getCurrency, getSettings } from "@/lib/currency";
+
+export default function ProfilePage() {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Profile" />
+      <div className="space-y-4">
+        <Suspense fallback={<AccountSkeleton />}>
+          <Account />
+        </Suspense>
+
+        <section className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <h2 className="font-semibold">Appearance</h2>
+            <p className="mt-1 text-sm text-muted">Choose how the app looks on this device.</p>
+          </div>
+          <ThemePicker />
+        </section>
+
+        <section className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <h2 className="font-semibold">Currency</h2>
+            <p className="mt-1 text-sm text-muted">Used for every price. Saved prices keep their numbers and aren&apos;t converted.</p>
+          </div>
+          <Suspense fallback={<Bar className="h-11 w-full sm:w-64" />}>
+            <Currency />
+          </Suspense>
+        </section>
+
+        <section className="card p-4 sm:p-6">
+          <h2 className="font-semibold">Default prices</h2>
+          <p className="mt-1 text-sm text-muted">
+            Filled in as the purchase price when you add a car, including Quick add. Pick a series and set what it costs in
+            store. THs and STHs use the Mainline price.
+          </p>
+          <Suspense fallback={<Bar className="mt-4 h-32 w-full rounded-xl" />}>
+            <Prices />
+          </Suspense>
+        </section>
+
+        <section className="card flex items-center justify-between gap-4 p-4 sm:p-6">
+          <div>
+            <h2 className="font-semibold">Sign out</h2>
+            <p className="mt-1 text-sm text-muted">You can sign back in any time with Google.</p>
+          </div>
+          <SignOutButton className="btn btn-ghost" />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+async function Account() {
+  const user = await getNavUser();
+  return (
+    <section className="card flex items-center gap-4 p-4 sm:p-6">
+      <Avatar user={user} size={56} />
+      <div className="min-w-0">
+        <p className="truncate text-lg font-semibold">{user?.name}</p>
+        <p className="truncate text-sm text-muted">{user?.email}</p>
+      </div>
+    </section>
+  );
+}
+
+async function Currency() {
+  return <CurrencyPicker current={await getCurrency()} />;
+}
+
+async function Prices() {
+  const { prices, currency } = await getSettings();
+  return <DefaultPricesForm prices={prices} currency={currency} />;
+}

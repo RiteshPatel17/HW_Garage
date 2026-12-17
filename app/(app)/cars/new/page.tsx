@@ -1,0 +1,38 @@
+import { Suspense } from "react";
+import { AddCar } from "@/components/add-car";
+import type { CarDefaults } from "@/components/car-form";
+import { BackLink, PageHeader } from "@/components/ui";
+import { AddCarBodySkeleton } from "@/components/skeletons";
+import { CAR_TYPES, type CarType } from "@/lib/cars";
+import { getSettings } from "@/lib/currency";
+
+type SearchParams = PageProps<"/cars/new">["searchParams"];
+
+export default function NewCarPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <BackLink href="/collection">Collection</BackLink>
+      <PageHeader title="Add a car" />
+      <Suspense fallback={<AddCarBodySkeleton />}>
+        <NewCarForm searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim().slice(0, 120) || undefined;
+
+// The wishlist's "Add to collection" link passes name/series/year/type in the URL.
+// They pre-fill the form and the catalog search; saveCar validates everything again on submit.
+async function NewCarForm({ searchParams }: { searchParams: SearchParams }) {
+  const [sp, { currency, prices }] = await Promise.all([searchParams, getSettings()]);
+  const type = one(sp.type);
+  const year = Number(one(sp.year));
+  const defaults: CarDefaults = {
+    name: one(sp.name),
+    series: one(sp.series),
+    year: Number.isInteger(year) && year >= 1968 && year <= 2100 ? year : undefined,
+    type: type && (CAR_TYPES as readonly string[]).includes(type) ? (type as CarType) : undefined,
+  };
+  return <AddCar defaults={defaults} currency={currency} prices={prices} />;
+}

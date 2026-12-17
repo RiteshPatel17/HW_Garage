@@ -1,0 +1,349 @@
+// Hot Wheels catalog lookup.
+// - Cars, photos and toy numbers: Hot Wheels Fandom wiki ("List of <year> Hot Wheels", "<year> Car Culture", …)
+// - Mainline case letters (A, B, C…): 164custom.com case pages, plus the wiki's "<year> Treasure Hunts Series"
+// The browser calls /api/catalog/…; the server fetches, parses and caches for a day.
+
+import type { CarType } from "./cars";
+import { FIRST_YEAR, LINES, latestYear, type CatalogCar, type CatalogLine } from "./catalog-lines";
+import { textLines } from "./html";
+
+export { FIRST_YEAR, latestYear, type CatalogCar };
+
+const WIKI = "https://hotwheels.fandom.com";
+const IMAGE_HOST = "static.wikia.nocookie.net";
+
+const text = textLines;
+
+const cells = (row: string) => [...row.matchAll(/<t([hd])\b[^>]*>([\s\S]*?)(?=<t[hd]\b|<\/tr>|$)/gi)].map((m) => m[2]);
+
+// Columns differ by era ("Model Name" vs "Casting", "Series #" vs "Series Name / #"), so find them by header text
+function columns(headers: string[]) {
+  const h = headers.map((c) => text(c).join(" ").toLowerCase());
+  const find = (test: (s: string) => boolean) => h.findIndex(test);
+  return {
+    toy: find((s) => s.startsWith("toy")),
+    col: find((s) => s.startsWith("col")),
+    name: find((s) => s.includes("model name") || s.includes("casting") || s === "name"),
+    series: find((s) => s.startsWith("series") && !s.startsWith("series #")),
+    seriesNumber: find((s) => s.startsWith("series #")),
+    setNumber: find((s) => s.startsWith("set #")),
+    // "Photo", or "Photo Loose" then "Photo Carded" on premium pages
+    photos: h.flatMap((s, i) => (s.startsWith("photo") ? [i] : [])),
+    caseLetter: find((s) => s.startsWith("case")),
+    colour: find((s) => s === "color" || s === "colour" || s.startsWith("body color")),
+    detail: find((s) => ["theme", "film", "driver", "property"].includes(s)),
+    labels: h,
+  };
+}
+
+// Wiki image links look like .../images/a/ab/File.jpg/revision/latest?cb=...; ask the CDN for a resized copy
+function sized(href: string) {
+  return { thumb: `${href}/scale-to-width-down/160`, photo: `${href}/scale-to-width-down/600` };
+}
+
+// Not a photo of the car: the wiki's stand-in for missing photos, or a designer's sketch
+export const isPlaceholderImage = (name: string) =>
+  /image[_ ]?not[_ ]?available|no[_ ]?image|noimage|placeholder|sketch|drawing|blueprint/i.test(name);
+
+// Best photo from the photo cells: a loose (landscape) photo first, else a carded (portrait) one.
+// Placeholders don't count; cars left without a loose photo get their casting's photo later.
+function images(...cellsToTry: (string | undefined)[]) {
+  let card: string | null = null;
+  for (const cell of cellsToTry) {
+    for (const m of cell?.matchAll(/<a\b[^>]*href="(https:\/\/static\.wikia\.nocookie\.net\/[^"]+?\/revision\/latest)[^"]*"[^>]*>\s*(<img\b[^>]*>)/gi) ?? []) {
+      const [, href, img] = m;
+      if (new URL(href).host !== IMAGE_HOST || isPlaceholderImage(href)) continue;
+      const w = Number(img.match(/\bwidth="(\d+)"/)?.[1]);
+      const h = Number(img.match(/\bheight="(\d+)"/)?.[1]);
+      if (w && h && h > w) {
+        card ??= href;
+        continue;
+      }
+      return { ...sized(href), photoSource: "release" as const };
+    }
+  }
+  return card ? { ...sized(card), photoSource: "card" as const } : { thumb: null, photo: null, photoSource: null };
+}
+
+// Cars with no loose photo of their own: use the main photo of the casting's wiki page
+// ("Geoterra", "Mod Rod"). One batched query per 50 cars; a failure just leaves them as they were.
+async function fillModelPhotos(cars: CatalogCar[]) {
+  const titleOf = (c: CatalogCar) => (c.wikiUrl ? decodeURIComponent(c.wikiUrl.split("/wiki/")[1] ?? "").replace(/_/g, " ") : "");
+  const need = cars.filter((c) => c.photoSource !== "release" && titleOf(c));
+  const titles = [...new Set(need.map(titleOf))];
+  const found = new Map<string, string>();
+  try {
+    for (let i = 0; i < titles.length; i += 50) {
+      const url = new URL(`${WIKI}/api.php`);
+      url.search = new URLSearchParams({
+        action: "query",
+        prop: "pageimages",
+        piprop: "original",
+        titles: titles.slice(i, i + 50).join("|"),
+        redirects: "1",
+        format: "json",
+        formatversion: "2",
+      }).toString();
+      const data = (await get(url, "json")) as {
+        query?: {
+          normalized?: { from: string; to: string }[];
+          redirects?: { from: string; to: string }[];
+          pages?: { title: string; original?: { source: string; width: number; height: number } }[];
+        };
+      };
+      const q = data.query ?? {};
+      const resolve = (t: string) => {
+        const n = q.normalized?.find((x) => x.from === t)?.to ?? t;
+        return q.redirects?.find((x) => x.from === n)?.to ?? n;
+      };
+      for (const t of titles.slice(i, i + 50)) {
+        const o = q.pages?.find((p) => p.title === resolve(t))?.original;
+        const href = o?.source.match(/^(https:\/\/static\.wikia\.nocookie\.net\/[^?]+?\/revision\/latest)/)?.[1];
+        // loose photos only (wider than tall), and never the placeholder
+        if (href && o && o.width > o.height && !isPlaceholderImage(href)) found.set(t, href);
+      }
+    }
+  } catch (e) {
+    console.error("catalog model photos:", e);
+  }
+  for (const c of need) {
+    const href = found.get(titleOf(c));
+    if (href) Object.assign(c, sized(href), { photoSource: "model" });
+  }
+  return cars;
+}
+
+function typeFrom(lines: string[]): CarType {
+  const s = lines.join(" ").toLowerCase();
+  if (s.includes("super treasure hunt")) return "super_treasure_hunt";
+  if (s.includes("treasure hunt")) return "treasure_hunt";
+  return "mainline";
+}
+
+const SKIP_SECTIONS = /^(contents|gallery|see also|references|notes)$/i;
+
+// Every row of every wiki table that has a toy number column, with its columns located by header
+// and the heading of the section the table sits in (premium lines name their sub-series that way)
+function* wikiRows(html: string) {
+  let section: string | null = null;
+  for (const m of html.matchAll(/<h([234])\b[^>]*>([\s\S]*?)<\/h\1>|<table[\s\S]*?<\/table>/gi)) {
+    if (m[1]) {
+      const heading = text(m[2]).join(" ").replace(/\s*\[\s*(edit)?\s*\]\s*$/i, "").trim();
+      section = heading && !SKIP_SECTIONS.test(heading) ? heading : null;
+      continue;
+    }
+    const rows = m[0].split(/<tr\b[^>]*>/i).slice(1);
+    if (rows.length < 2) continue;
+    const col = columns(cells(rows[0]));
+    if (col.toy < 0) continue;
+    for (const row of rows.slice(1)) yield { col, c: cells(row), section };
+  }
+}
+
+const pickText = (c: string[], i: number) => (i >= 0 ? (text(c[i] ?? "")[0] ?? null) : null);
+
+// Cars in page order. Mainline pages have a Series column and collector numbers;
+// premium pages group cars under section headings ("Fast Wagons", "Mix 3") with a Series # column.
+export function parseYearPage(html: string, year: number, line: CatalogLine = LINES[0]): CatalogCar[] {
+  const mainline = line.id === "mainline";
+  const cars: CatalogCar[] = [];
+  for (const { col, c, section } of wikiRows(html)) {
+    if (col.name < 0) continue; // not a car list
+    const name = text(c[col.name] ?? "")[0];
+    if (!name) continue;
+    const seriesLines = col.series >= 0 ? text(c[col.series] ?? "") : [];
+    const link = c[col.name]?.match(/href="(\/wiki\/[^"#]+)"/)?.[1];
+    const photoCells = col.photos.length ? col.photos.map((i) => c[i]) : [c[c.length - 1]];
+    const detail = pickText(c, col.detail);
+    const label = col.labels[col.detail] ?? "";
+    cars.push({
+      name,
+      line: mainline ? null : line.name,
+      series: mainline ? (seriesLines[0] ?? null) : (section ?? seriesLines[0] ?? null),
+      seriesNumber: mainline
+        ? pickText(c, col.seriesNumber)
+        : (pickText(c, col.seriesNumber) ?? pickText(c, col.col) ?? pickText(c, col.setNumber)),
+      collectorNumber: mainline ? pickText(c, col.col) : null,
+      toyNumber: pickText(c, col.toy),
+      year,
+      type: mainline ? typeFrom([...seriesLines, name]) : line.type,
+      caseLetter: null,
+      colour: pickText(c, col.colour),
+      detail: detail && `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${detail}`,
+      ...images(...photoCells),
+      wikiUrl: link ? WIKI + link : null,
+    });
+  }
+  return cars;
+}
+
+// Super Treasure Hunts, then Treasure Hunts, then everything else; each group in collector-number order
+const RANK: Partial<Record<CarType, number>> = { super_treasure_hunt: 0, treasure_hunt: 1 };
+export function sortCars(cars: CatalogCar[]) {
+  const num = (c: CatalogCar) => {
+    const n = parseInt(c.collectorNumber ?? "", 10);
+    return Number.isFinite(n) ? n : Infinity;
+  };
+  return cars
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => (RANK[a.c.type] ?? 2) - (RANK[b.c.type] ?? 2) || num(a.c) - num(b.c) || a.i - b.i)
+    .map(({ c }) => c);
+}
+
+const key = (toy: string) => toy.replace(/\s+/g, "").toUpperCase();
+const isCase = (v: string | null | undefined): v is string => !!v && /^[A-Z]$/.test(v);
+
+async function get(url: string | URL, accept: "json" | "text") {
+  const res = await fetch(url, {
+    headers: { "User-Agent": "HotWheelsGarage/1.0 (personal collection app)" },
+    next: { revalidate: 60 * 60 * 24 }, // these lists change slowly; refresh once a day
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`${new URL(url).host} responded ${res.status}`);
+  return accept === "json" ? res.json() : res.text();
+}
+
+async function wikiPage(page: string): Promise<string | null> {
+  const url = new URL(`${WIKI}/api.php`);
+  url.search = new URLSearchParams({
+    action: "parse",
+    page,
+    prop: "text",
+    format: "json",
+    formatversion: "2",
+    disablelimitreport: "1",
+    redirects: "1",
+  }).toString();
+  const data = (await get(url, "json")) as { parse?: { text?: string }; error?: { code: string } };
+  if (data.error?.code === "missingtitle") return null;
+  if (!data.parse?.text) throw new Error(`wiki error ${data.error?.code ?? "unknown"}`);
+  return data.parse.text;
+}
+
+// toy number -> case letter, from 164custom.com/hot-wheels/case-<letter>/<year>.html
+async function casesFrom164(year: number) {
+  const map = new Map<string, string>();
+  const page = (l: string) => get(`https://164custom.com/hot-wheels/case-${l}/${year}.html`, "text") as Promise<string>;
+  const first = await page("a");
+  const letters = new Set([...first.matchAll(new RegExp(`/hot-wheels/case-([a-z])/${year}\\.html`, "g"))].map((m) => m[1]));
+  letters.delete("a");
+  const pages = [first, ...(await Promise.allSettled([...letters].map(page))).flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))];
+
+  for (const html of pages) {
+    for (const table of html.match(/<table[\s\S]*?<\/table>/gi) ?? []) {
+      const rows = table.match(/<tr[\s\S]*?<\/tr>/gi) ?? [];
+      // cells() splits on opening tags: this site closes some <th> with </td>
+      const head = cells(rows[0] ?? "").map((h) => text(h).join(" ").toLowerCase());
+      const part = head.indexOf("part");
+      const letter = head.indexOf("case");
+      if (part < 0 || letter < 0) continue;
+      for (const row of rows.slice(1)) {
+        const td = cells(row).map((c) => text(c).join(" "));
+        const toy = td[part];
+        const l = td[letter]?.toUpperCase();
+        if (toy && isCase(l)) map.set(key(toy), l);
+      }
+    }
+  }
+  return map;
+}
+
+// toy number -> case letter for Treasure Hunts / Super Treasure Hunts, from the wiki ("Case (Wave)" column)
+async function casesFromWikiTH(year: number) {
+  const map = new Map<string, string>();
+  const html = await wikiPage(`${year} Treasure Hunts Series`);
+  for (const { col, c } of html ? wikiRows(html) : []) {
+    const toy = pickText(c, col.toy);
+    const l = pickText(c, col.caseLetter)?.toUpperCase();
+    if (toy && isCase(l)) map.set(key(toy), l);
+  }
+  return map;
+}
+
+// Years the wiki has a page for, for one line (one batched query per 50 titles)
+export async function availableYears(line: CatalogLine): Promise<number[]> {
+  const years = Array.from({ length: latestYear() - line.since + 1 }, (_, i) => latestYear() - i);
+  if (line.id === "mainline") return years;
+  const titleYear = new Map(years.flatMap((y) => line.pages.map((p) => [p.replace("{y}", String(y)), y] as const)));
+  const titles = [...titleYear.keys()];
+  const found = new Set<number>();
+
+  for (let i = 0; i < titles.length; i += 50) {
+    const url = new URL(`${WIKI}/api.php`);
+    url.search = new URLSearchParams({
+      action: "query",
+      titles: titles.slice(i, i + 50).join("|"),
+      redirects: "1",
+      format: "json",
+      formatversion: "2",
+    }).toString();
+    const data = (await get(url, "json")) as {
+      query?: {
+        normalized?: { from: string; to: string }[];
+        redirects?: { from: string; to: string }[];
+        pages?: { title: string; missing?: boolean }[];
+      };
+    };
+    const q = data.query ?? {};
+    const exists = new Set(q.pages?.filter((p) => !p.missing).map((p) => p.title));
+    // follow the title the way MediaWiki did: normalized -> redirected -> page
+    const resolve = (t: string) => {
+      const n = q.normalized?.find((x) => x.from === t)?.to ?? t;
+      return q.redirects?.find((x) => x.from === n)?.to ?? n;
+    };
+    for (const t of titles.slice(i, i + 50)) if (exists.has(resolve(t))) found.add(titleYear.get(t)!);
+  }
+  return years.filter((y) => found.has(y));
+}
+
+// One year of a non-mainline line: the first of its page titles that exists
+export async function fetchLineYear(line: CatalogLine, year: number): Promise<CatalogCar[]> {
+  if (line.id === "mainline") return fetchYear(year);
+  for (const page of line.pages) {
+    const html = await wikiPage(page.replace("{y}", String(year)));
+    if (html) return fillModelPhotos(parseYearPage(html, year, line));
+  }
+  return [];
+}
+
+export async function fetchYear(year: number): Promise<CatalogCar[]> {
+  // Case letters are a bonus: if either source fails, the cars still load
+  const [html, ...caseMaps] = await Promise.all([
+    wikiPage(`List of ${year} Hot Wheels`),
+    casesFrom164(year).catch((e) => (console.error("catalog cases (164custom):", year, e), new Map<string, string>())),
+    casesFromWikiTH(year).catch((e) => (console.error("catalog cases (wiki TH):", year, e), new Map<string, string>())),
+  ]);
+  if (!html) return [];
+  const cars = parseYearPage(html, year);
+  for (const car of cars) {
+    const toy = car.toyNumber && key(car.toyNumber);
+    car.caseLetter = (toy && caseMaps.map((m) => m.get(toy)).find(Boolean)) || null;
+  }
+  return sortCars(await fillModelPhotos(cars));
+}
+
+// A loose photo for a car typed in by hand: the main photo of the best-matching wiki page
+export async function findModelPhoto(name: string): Promise<string | null> {
+  const url = new URL(`${WIKI}/api.php`);
+  url.search = new URLSearchParams({
+    action: "query",
+    generator: "search",
+    gsrsearch: name,
+    gsrnamespace: "0",
+    gsrlimit: "5",
+    prop: "pageimages",
+    piprop: "original",
+    format: "json",
+    formatversion: "2",
+  }).toString();
+  const data = (await get(url, "json")) as {
+    query?: { pages?: { index: number; original?: { source: string; width: number; height: number } }[] };
+  };
+  const pages = [...(data.query?.pages ?? [])].sort((a, b) => a.index - b.index);
+  for (const p of pages) {
+    const o = p.original;
+    const href = o?.source.match(/^(https:\/\/static\.wikia\.nocookie\.net\/[^?]+?\/revision\/latest)/)?.[1];
+    if (href && o && o.width > o.height && !isPlaceholderImage(href)) return sized(href).photo;
+  }
+  return null;
+}
