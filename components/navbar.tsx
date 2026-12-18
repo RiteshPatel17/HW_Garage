@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon, MenuIcon, PlusIcon, UserIcon } from "./icons";
 import { ThemeToggle } from "./theme";
+import { Magnetic } from "./magnetic";
 import { Avatar, Logo, SignOutButton, type NavUser } from "./ui";
 
 export type { NavUser };
@@ -84,9 +85,12 @@ export function Navbar({ user }: { user: NavUser | null }) {
           </ul>
 
           <div className="ml-auto flex items-center gap-1">
-            <Link href="/cars/new" className="btn btn-primary mr-2 hidden h-10 md:inline-flex">
-              <PlusIcon width={18} height={18} /> Add car
-            </Link>
+            <Magnetic className="mr-2 hidden md:inline-flex">
+              <Link href="/cars/new" className="btn btn-primary h-10">
+                <PlusIcon width={18} height={18} />
+                <span>Add car</span>
+              </Link>
+            </Magnetic>
             <ThemeToggle />
 
             {/* Desktop avatar dropdown */}

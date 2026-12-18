@@ -278,3 +278,34 @@ body::before {
   .btn, .icon-btn, .card-hover { transform: none !important; }
   .smoke { opacity: 0.25; }
 }
+
+/* ---------- Gravity pull (components/magnetic.tsx) ----------
+   The wrapper follows the pointer; the button's contents follow a little further, for depth.
+   Springy on release; quick while being pulled so it tracks the mouse. */
+.magnetic {
+  display: inline-flex;
+  translate: var(--mx, 0) var(--my, 0);
+  transition: translate 0.6s cubic-bezier(0.22, 1.6, 0.36, 1);
+}
+.magnetic > * > * {
+  translate: calc(var(--mx, 0px) * 0.4) calc(var(--my, 0px) * 0.4);
+  transition: translate 0.6s cubic-bezier(0.22, 1.6, 0.36, 1);
+}
+.magnetic[data-pulled] {
+  transition-duration: 0.15s;
+  transition-timing-function: ease-out;
+}
+.magnetic[data-pulled] > * {
+  box-shadow: 0 14px 34px -10px var(--accent);
+}
+.magnetic[data-pulled] > * > * {
+  transition-duration: 0.15s;
+  transition-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .magnetic,
+  .magnetic > * > * {
+    translate: none;
+    transition: none;
+  }
+}
