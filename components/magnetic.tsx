@@ -72,7 +72,7 @@ export function Magnetic({
   }, [reach, strength]);
 
   return (
-    <span ref={ref} className={`magnetic ${className}`}>
+    <span ref={ref} className={`magnetic ${className || "inline-flex"}`}>
       {children}
     </span>
   );

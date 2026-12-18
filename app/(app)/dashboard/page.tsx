@@ -7,6 +7,7 @@ import { getCurrency } from "@/lib/currency";
 import { CarImage, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { ChevronIcon } from "@/components/icons";
+import { StatsPanel, type Stat } from "@/components/stats-panel";
 
 export default function Dashboard() {
   return (
@@ -51,37 +52,14 @@ function Stats({ cars, currency }: { cars: Car[]; currency: Currency }) {
   const spent = owned.reduce((n, c) => n + (Number(c.purchase_price) || 0) * c.quantity, 0);
   const earned = cars.reduce((n, c) => n + (c.status === "sold" ? Number(c.sold_price) || 0 : 0), 0);
 
-  const stats = [
+  const stats: Stat[] = [
     { label: "Cars", value: totalCars.toLocaleString(), hint: `${owned.length} models`, href: "/collection" },
     { label: "For sale", value: forSale.toLocaleString(), hint: "listed", href: "/collection?status=for_sale" },
-    { label: "Spent", value: formatMoney(spent, currency), hint: "on owned cars" },
-    { label: "Sold", value: formatMoney(earned, currency), hint: "total sales", href: "/collection?status=sold" },
+    { label: "Spent", value: formatMoney(spent, currency), hint: "on owned cars", money: true },
+    { label: "Sold", value: formatMoney(earned, currency), hint: "total sales", href: "/collection?status=sold", money: true },
   ];
 
-  return (
-    <ul className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {stats.map((s) => {
-        const body = (
-          <>
-            <p className="text-sm text-muted">{s.label}</p>
-            <p className="mt-2 truncate text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{s.value}</p>
-            <p className="mt-1 text-xs text-subtle">{s.hint}</p>
-          </>
-        );
-        return (
-          <li key={s.label}>
-            {s.href ? (
-              <Link href={s.href} className="card card-hover block h-full p-4 sm:p-5">
-                {body}
-              </Link>
-            ) : (
-              <div className="card h-full p-4 sm:p-5">{body}</div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
+  return <StatsPanel stats={stats} />;
 }
 
 function Recent({ cars }: { cars: Car[] }) {

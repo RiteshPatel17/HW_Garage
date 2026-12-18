@@ -283,7 +283,7 @@ body::before {
    The wrapper follows the pointer; the button's contents follow a little further, for depth.
    Springy on release; quick while being pulled so it tracks the mouse. */
 .magnetic {
-  display: inline-flex;
+  /* no display here: it would override Tailwind's "hidden md:inline-flex" on the wrapper */
   translate: var(--mx, 0) var(--my, 0);
   transition: translate 0.6s cubic-bezier(0.22, 1.6, 0.36, 1);
 }
