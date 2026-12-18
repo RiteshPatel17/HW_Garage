@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
-import { FIRST_YEAR, LINES, catalogDefaults, findLine, latestYear, type CatalogCar } from "@/lib/catalog-lines";
+import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, type CatalogCar } from "@/lib/catalog-lines";
 import { quickAddCar } from "@/app/(app)/actions";
 import { CheckIcon, PlusIcon, SearchIcon } from "./icons";
 import { CarImage, TypeBadge, WikiLink } from "./ui";
@@ -9,7 +9,7 @@ import { CatalogResultsSkeleton } from "./skeletons";
 
 const PAGE = 60;
 // Bump when the catalog data changes, so browsers skip their cached copy of the lists
-const CATALOG_VERSION = 3;
+const CATALOG_VERSION = 4;
 
 type Load<T> = { status: "idle" | "loading" } | { status: "error"; message: string } | { status: "done"; data: T };
 
@@ -110,7 +110,7 @@ export function CatalogPicker({
   onPick: (car: CatalogCar) => void;
 }) {
   const [lineId, setLineId] = useState<string>("mainline");
-  const [year, setYear] = useState(initialYear ?? latestYear());
+  const [year, setYear] = useState(initialYear ?? defaultYear());
   const [caseLetter, setCaseLetter] = useState(""); // mainline: "" = all cases
   const [series, setSeries] = useState(""); // other lines: "" = all series
   const [query, setQuery] = useState(initialQuery);

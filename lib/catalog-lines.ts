@@ -4,7 +4,14 @@
 import type { CarType } from "./cars";
 
 export const FIRST_YEAR = 1968;
-export const latestYear = () => new Date().getFullYear();
+// Mattel reveals next year's cars months ahead (the wiki had 2027 by late 2026), so the catalog
+// always goes one year past today. Years the wiki has no list for yet show a "no list yet" note.
+export const latestYear = () => new Date().getFullYear() + 1;
+// Year the catalog opens on: next year's from July (when its cases start appearing), else this year's
+export const defaultYear = () => {
+  const now = new Date();
+  return now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+};
 
 export type CatalogCar = {
   name: string;
