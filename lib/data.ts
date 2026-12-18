@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { CAR_TYPES, STATUSES, isUuid, toCaseLetter, type Car, type WishlistItem } from "@/lib/cars";
 import { FIRST_YEAR, caseLettersFor, latestYear } from "@/lib/catalog";
+import { ownedKey, type OwnedCounts } from "@/lib/catalog-lines";
 
 export type CarFilters = { q?: string; status?: string; type?: string; year?: string; case?: string };
 
@@ -95,4 +96,17 @@ export async function fillMissingCaseLetters() {
       if (letter) await supabase.from("cars").update({ case_letter: letter }).eq("id", car.id).is("case_letter", null);
     }
   }
+}
+
+// Cars still in the garage (not sold), counted per release for the catalog's "you have N" bubbles
+export async function getOwnedCounts(): Promise<OwnedCounts> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("cars").select("name, year, toy_number, quantity").neq("status", "sold");
+  if (error) console.error("getOwnedCounts:", error.message);
+  const counts: OwnedCounts = {};
+  for (const c of data ?? []) {
+    const k = ownedKey({ name: c.name, year: c.year, toyNumber: c.toy_number });
+    counts[k] = (counts[k] ?? 0) + (c.quantity ?? 0);
+  }
+  return counts;
 }

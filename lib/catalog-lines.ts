@@ -82,3 +82,18 @@ export function catalogDefaults(car: CatalogCar) {
     wiki_url: car.wikiUrl,
   };
 }
+
+// How many of each car the user already has: by toy number (unique per release, so two colours of
+// the same casting stay apart), or by name + year for cars saved without a toy number.
+export type OwnedCounts = Record<string, number>;
+type OwnedCar = { name: string; year: number | null; toyNumber?: string | null };
+const toyKey = (car: OwnedCar) => {
+  const toy = car.toyNumber?.replace(/\s+/g, "").toUpperCase();
+  return toy ? `t:${toy}` : null;
+};
+const nameKey = (car: OwnedCar) => `n:${car.name.trim().toLowerCase()}|${car.year ?? ""}`;
+export const ownedKey = (car: OwnedCar) => toyKey(car) ?? nameKey(car);
+export function ownedCount(counts: OwnedCounts, car: OwnedCar) {
+  const toy = toyKey(car);
+  return (toy && counts[toy]) || counts[nameKey(car)] || 0;
+}

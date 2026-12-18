@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
-import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, type CatalogCar } from "@/lib/catalog-lines";
+import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, ownedCount, ownedKey, type CatalogCar, type OwnedCounts } from "@/lib/catalog-lines";
 import { quickAddCar } from "@/app/(app)/actions";
 import { CheckIcon, PlusIcon, SearchIcon } from "./icons";
 import { CarImage, TypeBadge, WikiLink } from "./ui";
@@ -48,24 +48,28 @@ const ALL_YEARS = Array.from({ length: latestYear() - FIRST_YEAR + 1 }, (_, i) =
 const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’`]/g, "");
 
 // One tap: save the car straight to the collection (carded, qty 1). Tapping again counts one more.
-function QuickAdd({ car }: { car: CatalogCar }) {
+// count: how many the user has (shown as a bubble on the photo); onAdded bumps it after each quick add
+function QuickAdd({ car, count, onAdded }: { car: CatalogCar; count: number; onAdded: () => void }) {
   const [pending, start] = useTransition();
-  const [saved, setSaved] = useState<{ id: string; quantity: number } | null>(null);
+  const [added, setAdded] = useState(0);
   const [error, setError] = useState("");
+  const saved = added > 0;
 
   function add() {
     setError("");
     start(async () => {
       const res = await quickAddCar({ ...catalogDefaults(car), line: car.line });
-      if (res.ok) setSaved({ id: res.id, quantity: res.quantity });
-      else setError(res.error);
+      if (res.ok) {
+        setAdded((n) => n + 1);
+        onAdded();
+      } else setError(res.error);
     });
   }
 
   const label = error
     ? `Couldn't add ${car.name}. Tap to try again.`
-    : saved
-      ? `${car.name} is in your collection (${saved.quantity}). Tap to add one more.`
+    : count
+      ? `You have ${count} ${car.name} in your collection. Tap to add one more.`
       : `Quick add ${car.name} to your collection`;
 
   return (
@@ -74,7 +78,7 @@ function QuickAdd({ car }: { car: CatalogCar }) {
         type="button"
         onClick={add}
         disabled={pending}
-        title={error || (saved ? `In your collection · ${saved.quantity}. Tap to add one more` : "Quick add to collection")}
+        title={error || (count ? `You have ${count} in your collection. Tap to add one more` : "Quick add to collection")}
         className={`icon-btn disabled:cursor-wait ${
           error ? "text-danger" : saved ? "bg-ok-soft text-ok hover:bg-ok-soft hover:text-ok" : "hover:text-accent"
         }`}
@@ -83,7 +87,7 @@ function QuickAdd({ car }: { car: CatalogCar }) {
           <span className="size-[18px] animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
         ) : saved ? (
           // key: pops again each time one more is added
-          <span key={saved.quantity} className="anim-pop inline-flex">
+          <span key={added} className="anim-pop inline-flex">
             <CheckIcon width={18} height={18} />
           </span>
         ) : (
@@ -91,11 +95,6 @@ function QuickAdd({ car }: { car: CatalogCar }) {
         )}
         <span className="sr-only">{label}</span>
       </button>
-      {saved && saved.quantity > 1 && !pending && (
-        <span key={saved.quantity} className="anim-pop pointer-events-none absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-ok px-1 text-center text-[10px] font-semibold leading-4 text-bg tabular-nums">
-          {saved.quantity}
-        </span>
-      )}
     </span>
   );
 }
@@ -104,10 +103,12 @@ export function CatalogPicker({
   initialYear,
   initialQuery = "",
   onPick,
+  owned = {},
 }: {
   initialYear?: number;
   initialQuery?: string;
   onPick: (car: CatalogCar) => void;
+  owned?: OwnedCounts;
 }) {
   const [lineId, setLineId] = useState<string>("mainline");
   const [year, setYear] = useState(initialYear ?? defaultYear());
@@ -117,6 +118,12 @@ export function CatalogPicker({
   const [shown, setShown] = useState(PAGE);
   const [attempt, setAttempt] = useState(0);
   const q = useDeferredValue(query);
+  // Owned counts: what the page loaded with, plus quick adds made here. Saving refreshes the page,
+  // so `owned` may already include those adds: take the larger, never both.
+  const [ownedAtStart] = useState(owned);
+  const [added, setAdded] = useState<Record<string, number>>({});
+  const countOf = (c: CatalogCar) =>
+    Math.max(ownedCount(owned, c), ownedCount(ownedAtStart, c) + (added[ownedKey(c)] ?? 0));
 
   const line = findLine(lineId) ?? LINES[0];
   const mainline = line.id === "mainline";
@@ -294,6 +301,16 @@ export function CatalogPicker({
                   >
                     <span className="relative shrink-0" title={c.photoSource === "model" ? "Photo of this model, colour may differ" : undefined}>
                       <CarImage src={c.thumb} alt="" className="h-12 w-20 rounded-lg" />
+                      {countOf(c) > 0 && (
+                        <span
+                          key={countOf(c)}
+                          title={`You have ${countOf(c)} in your collection`}
+                          className="anim-pop absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-ok px-1.5 text-center text-[11px] font-semibold leading-5 text-bg tabular-nums shadow-sm ring-2 ring-surface"
+                        >
+                          {countOf(c)}
+                          <span className="sr-only"> in your collection</span>
+                        </span>
+                      )}
                       {c.photoSource === "model" && (
                         <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 text-[9px] font-medium leading-3 text-white">Model</span>
                       )}
@@ -320,7 +337,11 @@ export function CatalogPicker({
                     </span>
                   </button>
                   <WikiLink name={c.name} href={c.wikiUrl} compact />
-                  <QuickAdd car={c} />
+                  <QuickAdd
+                    car={c}
+                    count={countOf(c)}
+                    onAdded={() => setAdded((a) => ({ ...a, [ownedKey(c)]: (a[ownedKey(c)] ?? 0) + 1 }))}
+                  />
                 </li>
               ))}
             </ul>

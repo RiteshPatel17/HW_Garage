@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { catalogDefaults, type CatalogCar } from "@/lib/catalog-lines";
+import { catalogDefaults, type CatalogCar, type OwnedCounts } from "@/lib/catalog-lines";
 import type { Currency } from "@/lib/cars";
 import type { DefaultPrices } from "@/lib/prices";
 import { CatalogPicker } from "./catalog-picker";
@@ -9,7 +9,17 @@ import { CarForm, type CarDefaults } from "./car-form";
 import { CarImage, TypeBadge, WikiLink } from "./ui";
 
 // Add-car flow: pick from the wiki catalog (fills the form) or just type the details in
-export function AddCar({ defaults, currency, prices }: { defaults: CarDefaults; currency: Currency; prices: DefaultPrices }) {
+export function AddCar({
+  defaults,
+  currency,
+  prices,
+  owned,
+}: {
+  defaults: CarDefaults;
+  currency: Currency;
+  prices: DefaultPrices;
+  owned: OwnedCounts;
+}) {
   const [picked, setPicked] = useState<CatalogCar | null>(null);
   const [browsing, setBrowsing] = useState(true);
   const formRef = useRef<HTMLDivElement>(null);
@@ -25,7 +35,7 @@ export function AddCar({ defaults, currency, prices }: { defaults: CarDefaults; 
   return (
     <div className="space-y-4">
       {browsing ? (
-        <CatalogPicker initialYear={defaults.year ?? undefined} initialQuery={defaults.name ?? ""} onPick={pick} />
+        <CatalogPicker initialYear={defaults.year ?? undefined} initialQuery={defaults.name ?? ""} onPick={pick} owned={owned} />
       ) : (
         picked && (
           <div className="card flex items-center gap-3 p-3 sm:p-4">
