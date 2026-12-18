@@ -30,7 +30,7 @@ export async function updateSession(request: NextRequest) {
   const user = data.user;
  
   const path = request.nextUrl.pathname;
-  const isPublicPage = path === "/" || path.startsWith("/auth");
+  const isPublicPage = path === "/" || path.startsWith("/auth") || path === "/privacy" || path === "/terms";
  
   // Not signed in and opening a private page -> back to the landing page
   if (!user && !isPublicPage) {

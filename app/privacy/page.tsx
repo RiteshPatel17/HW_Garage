@@ -1,0 +1,111 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { H2, LegalPage } from "@/components/legal";
+import { CONTACT_URL, MIN_AGE, SITE_NAME } from "@/lib/site";
+
+export const metadata: Metadata = { title: `Privacy Policy · ${SITE_NAME}` };
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy Policy">
+      <p>
+        {SITE_NAME} is a free, personal tool for tracking a Hot Wheels collection. This page explains, in plain words, what
+        we collect, why, and how you stay in control. We don&apos;t sell your data, show ads or track you across sites.
+      </p>
+
+      <H2>What we collect</H2>
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>
+          <strong className="text-fg">From your Google account</strong>, when you sign in: your name, email address and
+          profile picture. We never see your Google password.
+        </li>
+        <li>
+          <strong className="text-fg">What you add</strong>: cars, wishlist items, prices, notes, photos you upload, and your
+          settings (currency and default prices).
+        </li>
+        <li>
+          <strong className="text-fg">Basic technical logs</strong> kept by our hosting provider (such as IP address and the
+          page requested) to run the service and stop abuse.
+        </li>
+      </ul>
+      <p>We don&apos;t collect payment details, location, contacts or anything else we don&apos;t need.</p>
+
+      <H2>How we use it</H2>
+      <p>
+        Only to run the app for you: to sign you in, save and show your collection, and keep the service secure. Your
+        collection is private: other users can&apos;t see your cars, wishlist or settings. This is enforced by the
+        database itself, not only by the app.
+      </p>
+
+      <H2>Photos you upload</H2>
+      <p>
+        Uploaded photos are stored in a folder that only your account can add to, change or delete. To keep the app fast,
+        photos are served from a web link: anyone who has the exact link to a photo can open it, but links are random and
+        aren&apos;t listed anywhere. Don&apos;t upload photos with personal information in them.
+      </p>
+
+      <H2>Cookies and local storage</H2>
+      <p>We only use what the app needs to work. There are no advertising or analytics cookies, so there&apos;s no cookie banner.</p>
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>
+          <strong className="text-fg">Sign-in cookies</strong> (Supabase): keep you signed in. Essential.
+        </li>
+        <li>
+          <strong className="text-fg">Theme</strong> (your browser&apos;s local storage): remembers dark or light mode.
+        </li>
+        <li>
+          <strong className="text-fg">Intro animation flag</strong> (session storage): removed as soon as it&apos;s used.
+        </li>
+      </ul>
+
+      <H2>Services we rely on</H2>
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li><strong className="text-fg">Supabase</strong>: sign-in, database and photo storage.</li>
+        <li><strong className="text-fg">Vercel</strong>: hosting.</li>
+        <li><strong className="text-fg">Google</strong>: sign-in only.</li>
+      </ul>
+      <p>
+        Car details and photos come from the Hot Wheels Wiki, case letters from 164custom and news from public news feeds.
+        Our server fetches those; your personal data is never sent to them. Images on the News page load from the
+        publishers&apos; websites, which can see your IP address, like any website you visit.
+      </p>
+
+      <H2>Your choices and rights</H2>
+      <ul className="list-disc space-y-1.5 pl-5">
+        <li>
+          <strong className="text-fg">See and correct</strong> your data any time in the app.
+        </li>
+        <li>
+          <strong className="text-fg">Download</strong> everything you&apos;ve added: Profile → Download my data.
+        </li>
+        <li>
+          <strong className="text-fg">Delete your account</strong>: Profile → Delete account. This permanently removes your
+          account, cars, wishlist, settings and uploaded photos.
+        </li>
+      </ul>
+
+      <H2>Children</H2>
+      <p>
+        You must be {MIN_AGE} or older to create an account. If you&apos;re younger, ask a parent or guardian to use the app
+        with you on their account. If you think a child under {MIN_AGE} has signed up, contact us and we&apos;ll delete the
+        account.
+      </p>
+
+      <H2>Security</H2>
+      <p>
+        All traffic is encrypted (HTTPS), data is stored by Supabase with encryption at rest, every change is checked on the
+        server, and each account can only reach its own data. No system is perfect, so please keep your Google account
+        secure.
+      </p>
+
+      <H2>Changes and contact</H2>
+      <p>
+        If this policy changes, we&apos;ll update the date at the top. Questions or requests:{" "}
+        <a href={CONTACT_URL} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">
+          open an issue on GitHub
+        </a>
+        . See also the <Link href="/terms" className="text-accent underline underline-offset-4">Terms of Service</Link>.
+      </p>
+    </LegalPage>
+  );
+}

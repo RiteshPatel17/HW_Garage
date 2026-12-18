@@ -3,13 +3,17 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
+import { MIN_AGE } from "@/lib/site";
 import { Portal, markEntering } from "./portal";
 
 const FAILED = "Sign-in didn't work. Please try again.";
 
 export function SignInButton() {
   // /auth/callback sends people back here with ?error=auth when Google sign-in fails
-  const returnedWithError = useSearchParams().get("error") === "auth";
+  const params = useSearchParams();
+  const returnedWithError = params.get("error") === "auth";
+  const deleted = params.get("deleted") === "1";
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(returnedWithError ? FAILED : "");
   const [portal, setPortal] = useState<{ x: number; y: number } | null>(null);
@@ -53,9 +57,21 @@ export function SignInButton() {
         <GoogleMark />
         {loading ? "Redirecting…" : "Continue with Google"}
       </button>
+      <p className="max-w-xs text-xs text-subtle">
+        By continuing you agree to the{" "}
+        <Link href="/terms" className="underline underline-offset-2 hover:text-fg">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline underline-offset-2 hover:text-fg">
+          Privacy Policy
+        </Link>
+        , and confirm you&apos;re {MIN_AGE} or older.
+      </p>
       <p role="alert" className="text-sm text-danger empty:hidden">
         {error}
       </p>
+      {deleted && !error && <p role="status" className="text-sm text-ok">Your account and all its data have been deleted.</p>}
       {portal && <Portal mode="open" x={portal.x} y={portal.y} />}
     </div>
   );

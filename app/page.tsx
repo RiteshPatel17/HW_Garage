@@ -3,6 +3,7 @@ import { DriftCar } from "@/components/drift-car";
 import { SignInButton } from "@/components/sign-in-button";
 import { ThemeToggle } from "@/components/theme";
 import { Logo } from "@/components/ui";
+import { SiteFooter } from "@/components/legal";
 
 const features = [
   { title: "Add in seconds", text: "Find the car in the catalog and add it with one tap." },
@@ -71,6 +72,7 @@ export default function Home() {
           ))}
         </ul>
       </main>
+      <SiteFooter />
     </div>
   );
 }
