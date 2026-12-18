@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { getCars } from "@/lib/data";
+import { after } from "next/server";
+import { fillMissingCaseLetters, getCarFacets, getCars } from "@/lib/data";
 import { FilterBar } from "@/components/filter-bar";
 import { CarGrid, CarRows } from "@/components/car-list";
 import { getCurrency } from "@/lib/currency";
@@ -13,7 +14,7 @@ export default function CollectionPage({ searchParams }: { searchParams: Params 
     <>
       <PageHeader title="Collection" subtitle="Every car in your garage" />
       <Suspense fallback={<FilterBarSkeleton />}>
-        <FilterBar />
+        <Filters />
       </Suspense>
       <Suspense fallback={<CarGridSkeleton />}>
         <Results searchParams={searchParams} />
@@ -22,13 +23,26 @@ export default function CollectionPage({ searchParams }: { searchParams: Params 
   );
 }
 
+async function Filters() {
+  const facets = await getCarFacets();
+  // Older mainline cars learn their case letter from the catalog, after this page is sent
+  after(() => fillMissingCaseLetters().catch((e) => console.error("fillMissingCaseLetters:", e)));
+  return <FilterBar facets={facets} />;
+}
+
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 async function Results({ searchParams }: { searchParams: Params }) {
   const sp = await searchParams;
-  const filters = { q: first(sp.q), status: first(sp.status), type: first(sp.type) };
+  const filters = {
+    q: first(sp.q),
+    status: first(sp.status),
+    type: first(sp.type),
+    year: first(sp.year),
+    case: first(sp.case),
+  };
   const [cars, currency] = await Promise.all([getCars(filters), getCurrency()]);
-  const filtered = Boolean(filters.q || filters.status || filters.type);
+  const filtered = Object.values(filters).some(Boolean);
 
   if (cars.length === 0) {
     return filtered ? (

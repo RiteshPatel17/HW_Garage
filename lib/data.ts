@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { CAR_TYPES, STATUSES, isUuid, type Car, type WishlistItem } from "@/lib/cars";
+import { CAR_TYPES, STATUSES, isUuid, toCaseLetter, type Car, type WishlistItem } from "@/lib/cars";
+import { FIRST_YEAR, caseLettersFor, latestYear } from "@/lib/catalog";
 
-export type CarFilters = { q?: string; status?: string; type?: string };
+export type CarFilters = { q?: string; status?: string; type?: string; year?: string; case?: string };
 
 // RLS already limits every query to the signed-in user's rows
 export async function getCars(filters: CarFilters = {}) {
@@ -19,6 +20,14 @@ export async function getCars(filters: CarFilters = {}) {
   }
   if (filters.type && (CAR_TYPES as readonly string[]).includes(filters.type)) {
     query = query.eq("type", filters.type);
+  }
+  const year = Number(filters.year);
+  if (Number.isInteger(year) && year >= FIRST_YEAR && year <= 2100) {
+    query = query.eq("year", year);
+  }
+  const caseLetter = toCaseLetter(filters.case);
+  if (caseLetter) {
+    query = query.eq("case_letter", caseLetter);
   }
 
   const { data, error } = await query;
@@ -43,4 +52,47 @@ export async function getWishlist() {
     .order("created_at", { ascending: false });
   if (error) console.error("getWishlist:", error.message);
   return (data ?? []) as WishlistItem[];
+}
+
+export type CarFacets = { years: number[]; cases: string[] };
+
+// The years and cases the user's own cars have, for the collection's filter menus
+export async function getCarFacets(): Promise<CarFacets> {
+  const supabase = await createClient();
+  let { data, error } = await supabase.from("cars").select("year, case_letter");
+  if (error) {
+    // No case_letter column yet (migration 004 not run): years only
+    ({ data, error } = await supabase.from("cars").select("year"));
+    if (error) console.error("getCarFacets:", error.message);
+  }
+  const rows = (data ?? []) as { year: number | null; case_letter?: string | null }[];
+  const years = [...new Set(rows.map((r) => r.year).filter((y): y is number => y != null))].sort((a, b) => b - a);
+  const cases = [...new Set(rows.map((r) => r.case_letter).filter((c): c is string => !!c))].sort();
+  return { years, cases };
+}
+
+const MAINLINE_TYPES = ["mainline", "treasure_hunt", "super_treasure_hunt"];
+
+// Fill in case letters for mainline cars saved before cases were remembered, from the wiki catalog.
+// Best effort and runs after the page is sent; a few years per visit so it stays light.
+export async function fillMissingCaseLetters() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("cars")
+    .select("id, name, year, toy_number")
+    .is("case_letter", null)
+    .in("type", MAINLINE_TYPES)
+    .gte("year", 1995)
+    .lte("year", latestYear())
+    .limit(200);
+  if (error || !data?.length) return; // also: column not added yet
+
+  const years = [...new Set(data.map((c) => c.year as number))].slice(0, 3);
+  for (const year of years) {
+    const { byToy, byName, key } = await caseLettersFor(year).catch(() => ({ byToy: new Map(), byName: new Map(), key: (s: string) => s }));
+    for (const car of data.filter((c) => c.year === year)) {
+      const letter = (car.toy_number && byToy.get(key(car.toy_number))) || byName.get(String(car.name).toLowerCase());
+      if (letter) await supabase.from("cars").update({ case_letter: letter }).eq("id", car.id).is("case_letter", null);
+    }
+  }
 }

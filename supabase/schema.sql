@@ -228,3 +228,4 @@ create policy "car_photos_delete_own" on storage.objects
 
 
 -- Account deletion, own-folder listing and upload limits: see migrations/003_account_deletion.sql
+-- Case letter on cars: see migrations/004_case_letter.sql

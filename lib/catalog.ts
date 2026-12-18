@@ -347,3 +347,15 @@ export async function findModelPhoto(name: string): Promise<string | null> {
   }
   return null;
 }
+
+// Case letters for one mainline year, looked up by toy number and by name (lists are cached for a day)
+export async function caseLettersFor(year: number) {
+  const byToy = new Map<string, string>();
+  const byName = new Map<string, string>();
+  for (const car of await fetchYear(year)) {
+    if (!car.caseLetter) continue;
+    if (car.toyNumber) byToy.set(key(car.toyNumber), car.caseLetter);
+    byName.set(car.name.toLowerCase(), car.caseLetter);
+  }
+  return { byToy, byName, key };
+}

@@ -5,9 +5,10 @@ import { useRef, useState, useTransition } from "react";
 import { STATUS_LABEL, STATUSES } from "@/lib/cars";
 import { CloseIcon, GridIcon, ListIcon, SearchIcon } from "./icons";
 import { TypeOptions } from "./ui";
+import type { CarFacets } from "@/lib/data";
 
 // Search + filters for the collection. Everything lives in the URL, so it can be shared/bookmarked.
-export function FilterBar() {
+export function FilterBar({ facets }: { facets: CarFacets }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -26,8 +27,13 @@ export function FilterBar() {
 
   const status = params.get("status") ?? "";
   const type = params.get("type") ?? "";
+  const year = params.get("year") ?? "";
+  const caseLetter = params.get("case") ?? "";
   const view = params.get("view") === "list" ? "list" : "grid";
-  const filtered = Boolean(urlQ || status || type);
+  const filtered = Boolean(urlQ || status || type || year || caseLetter);
+  // Keep a chosen value in the menu even if no car has it any more (e.g. after deleting the last one)
+  const years = year && !facets.years.includes(Number(year)) ? [Number(year), ...facets.years] : facets.years;
+  const cases = caseLetter && !facets.cases.includes(caseLetter) ? [...facets.cases, caseLetter].sort() : facets.cases;
 
   function navigate(next: URLSearchParams) {
     const qs = next.toString();
@@ -41,7 +47,7 @@ export function FilterBar() {
     navigate(next);
   }
 
-  // Drop search, type and status but keep the chosen grid/list view
+  // Drop search and every filter but keep the chosen grid/list view
   function clearFilters() {
     clearTimeout(timer.current);
     setQ("");
@@ -59,7 +65,7 @@ export function FilterBar() {
 
   return (
     <div className="mb-6 space-y-3" aria-busy={pending}>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <label className="relative flex-1">
           <span className="sr-only">Search cars</span>
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
@@ -72,15 +78,46 @@ export function FilterBar() {
             className="field pl-10"
           />
         </label>
-        <select
-          value={type}
-          onChange={(e) => update("type", e.target.value)}
-          aria-label="Filter by type"
-          className="field w-auto max-w-36 sm:max-w-none"
-        >
-          <option value="">All types</option>
-          <TypeOptions />
-        </select>
+        <div className="flex gap-2">
+          <select
+            value={type}
+            onChange={(e) => update("type", e.target.value)}
+            aria-label="Filter by type"
+            className="field min-w-0 flex-1 sm:w-auto sm:flex-none"
+          >
+            <option value="">All types</option>
+            <TypeOptions />
+          </select>
+          <select
+            value={year}
+            onChange={(e) => update("year", e.target.value)}
+            aria-label="Filter by year"
+            disabled={!years.length}
+            className="field min-w-0 flex-1 sm:w-auto sm:flex-none"
+          >
+            <option value="">All years</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <select
+            value={caseLetter}
+            onChange={(e) => update("case", e.target.value)}
+            aria-label="Filter by case"
+            disabled={!cases.length}
+            title={cases.length ? undefined : "Cars added from the catalog remember their case"}
+            className="field min-w-0 flex-1 sm:w-auto sm:flex-none"
+          >
+            <option value="">All cases</option>
+            {cases.map((c) => (
+              <option key={c} value={c}>
+                Case {c}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2">

@@ -116,7 +116,7 @@ function Choice<T extends string>({
 const ALLOWED_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 // Fields a new car can start with (from a found wishlist item or the wiki catalog)
-export type CarDefaults = Partial<Pick<Car, "name" | "series" | "year" | "type" | "toy_number" | "colour" | "notes" | "photo_url" | "wiki_url">>;
+export type CarDefaults = Partial<Pick<Car, "name" | "series" | "year" | "type" | "toy_number" | "case_letter" | "colour" | "notes" | "photo_url" | "wiki_url">>;
 
 const MAX_QUANTITY = 9999;
 
@@ -289,6 +289,7 @@ export function CarForm({
         <Field label="Series" name="series" maxLength={120} defaultValue={val("series", start?.series)} placeholder="e.g. HW Dream Garage" />
         <Field label="Year" name="year" type="number" inputMode="numeric" min={1968} max={2100} invalid={invalid("year")} defaultValue={val("year", start?.year)} placeholder="e.g. 2024" />
         <Field label="Toy number" name="toy_number" maxLength={20} defaultValue={val("toy_number", start?.toy_number)} placeholder="e.g. HKG94" />
+        <Field label="Case" name="case_letter" maxLength={1} autoCapitalize="characters" autoComplete="off" defaultValue={val("case_letter", start?.case_letter)} placeholder="e.g. C" />
         <Field label="Colour" name="colour" maxLength={60} defaultValue={val("colour", start?.colour)} placeholder="e.g. Spectraflame red" />
         <div className="sm:col-span-2">
           <label htmlFor="type" className="label">

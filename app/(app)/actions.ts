@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { CAR_TYPES, CONDITIONS, PRIORITIES, STATUSES, isCurrency, isUuid } from "@/lib/cars";
+import { CAR_TYPES, CONDITIONS, PRIORITIES, STATUSES, isCurrency, isUuid, toCaseLetter } from "@/lib/cars";
 import { MAX_PRICE, isPrice, isPriceGroup, priceFor } from "@/lib/prices";
 import { getSettings } from "@/lib/currency";
 import { DELETE_CONFIRM } from "@/lib/site";
@@ -91,6 +91,7 @@ function carFromForm(f: FormData, userId: string) {
     series: text(f, "series"),
     year: num(f, "year", 1968, 2100),
     toy_number: text(f, "toy_number", 20),
+    case_letter: toCaseLetter(text(f, "case_letter", 5)),
     colour: text(f, "colour", 60),
     type: oneOf(CAR_TYPES, text(f, "type"), "mainline"),
     condition: oneOf(CONDITIONS, text(f, "condition"), "carded"),
@@ -123,9 +124,9 @@ export async function saveCar(_prev: FormState, f: FormData): Promise<FormState>
     const { data: prev } = await supabase.from("cars").select("status, sold_at").eq("id", id).maybeSingle();
     if (prev?.status === "sold" && car.status === "sold") car.sold_at = prev.sold_at;
   }
-  const { error } = id
-    ? await supabase.from("cars").update(car).eq("id", id)
-    : await supabase.from("cars").insert(car);
+  const { error } = await withCaseFallback(car, (row) =>
+    id ? supabase.from("cars").update(row).eq("id", id) : supabase.from("cars").insert(row),
+  );
   if (failed("saveCar", error)) return { error: GENERIC_ERROR, values };
   revalidatePath("/", "layout");
   redirect("/collection");
@@ -140,6 +141,22 @@ export async function deleteCar(id: string) {
 }
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+// Until migration 004 is run the cars table has no case_letter column: save without it rather than fail
+async function withCaseFallback<T extends { error: { code?: string; message: string } | null }>(
+  car: ReturnType<typeof carFromForm>,
+  write: (row: Partial<ReturnType<typeof carFromForm>>) => PromiseLike<T>,
+): Promise<T> {
+  const result = await write(car);
+  const e = result.error;
+  if (e && (e.code === "PGRST204" || e.code === "42703") && e.message.includes("case_letter")) {
+    console.error("cars.case_letter missing: run supabase/migrations/004_case_letter.sql");
+    const rest: Partial<typeof car> = { ...car };
+    delete rest.case_letter;
+    return write(rest);
+  }
+  return result;
+}
 
 // Compare-and-swap: only write if nobody changed the quantity since we read it (another tab,
 // another device, a fast double tap), otherwise read again. Keeps every +/- tap counted.
@@ -177,7 +194,7 @@ export async function quickAddCar(input: Record<string, unknown>): Promise<Quick
   const { supabase, userId } = await requireUser();
   // Run the input through the same whitelist and limits as the form
   const f = new FormData();
-  for (const k of ["name", "series", "year", "toy_number", "colour", "notes", "type", "photo_url", "wiki_url"]) {
+  for (const k of ["name", "series", "year", "toy_number", "case_letter", "colour", "notes", "type", "photo_url", "wiki_url"]) {
     const v = input?.[k];
     if (typeof v === "string" || typeof v === "number") f.set(k, String(v));
   }
@@ -197,7 +214,7 @@ export async function quickAddCar(input: Record<string, unknown>): Promise<Quick
     const quantity = await bumpQuantity(supabase, existing.id, 1);
     result = quantity == null ? { ok: false, error: GENERIC_ERROR } : { ok: true, id: existing.id, quantity };
   } else {
-    const { data, error } = await supabase.from("cars").insert(car).select("id").single();
+    const { data, error } = await withCaseFallback(car, (row) => supabase.from("cars").insert(row).select("id").single());
     result = failed("quickAddCar", error) || !data ? { ok: false, error: GENERIC_ERROR } : { ok: true, id: data.id, quantity: car.quantity };
   }
   if (result.ok) revalidatePath("/", "layout");

@@ -23,6 +23,7 @@ export type Car = {
   series: string | null;
   year: number | null;
   toy_number: string | null;
+  case_letter: string | null; // mainline case (A, B, C…), when known
   colour: string | null;
   type: CarType;
   condition: Condition;
@@ -134,9 +135,15 @@ export function formatMoney(value: number | null | undefined, currency: Currency
   return value == null ? "—" : formatter(currency).format(Number(value));
 }
 
-export function subtitle(c: { series: string | null; year: number | null }) {
-  return [c.series, c.year].filter(Boolean).join(" · ");
+export function subtitle(c: { series: string | null; year: number | null; case_letter?: string | null }) {
+  return [c.series, c.year, c.case_letter && `Case ${c.case_letter}`].filter(Boolean).join(" · ");
 }
 
 // Row ids are Postgres UUIDs; checking the shape first avoids a pointless database error
 export const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+// A case letter as stored: one capital letter, or null
+export const toCaseLetter = (v: unknown) => {
+  const l = typeof v === "string" ? v.trim().toUpperCase() : "";
+  return /^[A-Z]$/.test(l) ? l : null;
+};

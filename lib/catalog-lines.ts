@@ -74,6 +74,7 @@ export function catalogDefaults(car: CatalogCar) {
     series: (car.line ? [car.line, car.series].filter(Boolean).join(" · ") : car.series)?.slice(0, 120) || null,
     year: car.year,
     toy_number: car.toyNumber?.slice(0, 20) ?? null,
+    case_letter: car.caseLetter,
     colour: car.colour?.slice(0, 60) ?? null,
     notes: car.detail,
     type: car.type,
