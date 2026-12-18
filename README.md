@@ -71,17 +71,6 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
    ```
    Then open <http://localhost:3000>.
 
-## ☁️ Deploy to Vercel
-
-1. Push this repo to GitHub.
-2. On [vercel.com](https://vercel.com): **Add New → Project**, then import the repo.
-3. Add the two environment variables from step 2 above, then click **Deploy**.
-4. In Supabase → Authentication → URL Configuration:
-   - Set **Site URL** to your Vercel address.
-   - Add `https://<your-app>.vercel.app/**` to **Redirect URLs**.
-
-Every `git push` to `main` redeploys automatically.
-
 ## 🗂️ Project structure
 
 ```
