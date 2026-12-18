@@ -236,7 +236,7 @@ export function CarForm({
 
       {/* Photo */}
       <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
-        <CarImage src={photo || null} alt={photo ? "Car photo" : ""} className="aspect-[4/3] w-full shrink-0 rounded-xl sm:w-48" />
+        <CarImage src={photo || null} alt={photo ? `Photo of ${start?.name || "this car"}` : ""} className="aspect-[4/3] w-full shrink-0 rounded-xl sm:w-48" />
         <div className="flex-1">
           <h2 className="font-semibold">Photo</h2>
           <p className="mt-1 text-sm text-muted">Take a photo, upload one (JPEG, PNG or WebP, up to 5 MB) or find it on the wiki.</p>
