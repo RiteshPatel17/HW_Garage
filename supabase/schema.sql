@@ -226,3 +226,5 @@ create policy "car_photos_delete_own" on storage.objects
   for delete to authenticated
   using (bucket_id = 'car-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
+
+-- Account deletion, own-folder listing and upload limits: see migrations/003_account_deletion.sql

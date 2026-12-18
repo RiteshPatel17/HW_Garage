@@ -5,6 +5,8 @@ import { Avatar, PageHeader, SignOutButton } from "@/components/ui";
 import { AccountSkeleton, Bar } from "@/components/skeletons";
 import { CurrencyPicker } from "@/components/currency-picker";
 import { DefaultPricesForm } from "@/components/default-prices-form";
+import { AccountData } from "@/components/account-data";
+import Link from "next/link";
 import { getCurrency, getSettings } from "@/lib/currency";
 
 export default function ProfilePage() {
@@ -43,6 +45,20 @@ export default function ProfilePage() {
           <Suspense fallback={<Bar className="mt-4 h-32 w-full rounded-xl" />}>
             <Prices />
           </Suspense>
+        </section>
+
+        <section className="card p-4 sm:p-6">
+          <h2 className="font-semibold">Your data</h2>
+          <p className="mt-1 text-sm text-muted">
+            Only you can see your collection. Read how it&apos;s handled in the{" "}
+            <Link href="/privacy" className="text-accent underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+          <div className="mt-4">
+            <AccountData />
+          </div>
         </section>
 
         <section className="card flex items-center justify-between gap-4 p-4 sm:p-6">

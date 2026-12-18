@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CAR_TYPES, CONDITIONS, PRIORITIES, STATUSES, isCurrency, isUuid } from "@/lib/cars";
 import { MAX_PRICE, isPrice, isPriceGroup, priceFor } from "@/lib/prices";
 import { getSettings } from "@/lib/currency";
+import { DELETE_CONFIRM } from "@/lib/site";
 
 export type FormState =
   | {
@@ -267,4 +268,38 @@ export async function setDefaultPrice(group: string, price: number | null): Prom
   if (failed("setDefaultPrice", readError ?? error) || !data?.length) return { ok: false, error: GENERIC_ERROR };
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+// ---------- Account ----------
+
+// Permanently delete the signed-in user's account: their uploaded photos (through the Storage API),
+// then the account itself (database function; profile, cars and wishlist cascade with it).
+export async function deleteAccount(_prev: FormState, f: FormData): Promise<FormState> {
+  if (text(f, "confirm", 20) !== DELETE_CONFIRM) {
+    return { error: `Type ${DELETE_CONFIRM} to confirm.`, field: "confirm" };
+  }
+  const { supabase, userId } = await requireUser();
+
+  // Photos live in car-photos/<user id>/. Remove them in pages of 100 until the folder is empty.
+  const bucket = supabase.storage.from("car-photos");
+  for (let round = 0; round < 50; round++) {
+    const { data: files, error } = await bucket.list(userId, { limit: 100 });
+    if (failed("deleteAccount list photos", error)) return { error: GENERIC_ERROR };
+    if (!files?.length) break;
+    const { error: removeError } = await bucket.remove(files.map((file) => `${userId}/${file.name}`));
+    if (failed("deleteAccount remove photos", removeError)) return { error: GENERIC_ERROR };
+  }
+
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) {
+    failed("deleteAccount", error);
+    // PGRST202: the function doesn't exist yet (migration 003 not run)
+    if (error.code === "PGRST202") {
+      return { error: "Account deletion isn't set up in the database yet. Run supabase/migrations/003_account_deletion.sql in Supabase." };
+    }
+    return { error: GENERIC_ERROR };
+  }
+  await supabase.auth.signOut();
+  revalidatePath("/", "layout");
+  redirect("/?deleted=1");
 }

@@ -1,0 +1,38 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { getSettings } from "@/lib/currency";
+
+// GET /api/export -> everything the signed-in user has added, as a JSON file (Profile -> Download my data)
+export async function GET() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+
+  // Row Level Security already limits these to the user's own rows; the filter makes it explicit
+  const [cars, wishlist, profile, settings] = await Promise.all([
+    supabase.from("cars").select("*").eq("user_id", auth.user.id).order("created_at"),
+    supabase.from("wishlist").select("*").eq("user_id", auth.user.id).order("created_at"),
+    supabase.from("profiles").select("display_name, avatar_url, created_at").eq("id", auth.user.id).maybeSingle(),
+    getSettings(),
+  ]);
+  if (cars.error || wishlist.error) {
+    console.error("export:", cars.error?.message ?? wishlist.error?.message);
+    return NextResponse.json({ error: "Couldn't export right now. Please try again." }, { status: 500 });
+  }
+
+  const body = {
+    exported_at: new Date().toISOString(),
+    account: { email: auth.user.email, name: profile.data?.display_name ?? null, joined: profile.data?.created_at ?? null },
+    settings,
+    cars: cars.data,
+    wishlist: wishlist.data,
+  };
+  const day = new Date().toISOString().slice(0, 10);
+  return new NextResponse(JSON.stringify(body, null, 2), {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Disposition": `attachment; filename="hot-wheels-garage-${day}.json"`,
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

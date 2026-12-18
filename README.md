@@ -61,6 +61,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 3. **Set up the database.** In Supabase → SQL Editor, run:
    - `supabase/schema.sql` (tables, security rules, photo storage)
    - `supabase/migrations/002_profile_currency.sql` (currency and default prices)
+   - `supabase/migrations/003_account_deletion.sql` (delete account, photo upload limits)
 
 4. **Turn on Google sign-in.** In Supabase → Authentication → Sign In / Providers → Google, add your Google OAuth client.
 
