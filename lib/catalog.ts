@@ -264,6 +264,10 @@ async function casesFromWikiTH(year: number) {
 export async function availableYears(line: CatalogLine): Promise<number[]> {
   const years = Array.from({ length: latestYear() - line.since + 1 }, (_, i) => latestYear() - i);
   if (line.id === "mainline") return years;
+  if (line.index) {
+    const found = new Set((await subSeries(line.index)).map((s) => s.year));
+    return years.filter((y) => found.has(y));
+  }
   const titleYear = new Map(years.flatMap((y) => line.pages.map((p) => [p.replace("{y}", String(y)), y] as const)));
   const titles = [...titleYear.keys()];
   const found = new Set<number>();
@@ -299,6 +303,7 @@ export async function availableYears(line: CatalogLine): Promise<number[]> {
 // One year of a non-mainline line: the first of its page titles that exists
 export async function fetchLineYear(line: CatalogLine, year: number): Promise<CatalogCar[]> {
   if (line.id === "mainline") return fetchYear(year);
+  if (line.index) return fillModelPhotos(await fetchSubSeriesYear(line, line.index, year));
   for (const page of line.pages) {
     const html = await wikiPage(page.replace("{y}", String(year)));
     if (html) return fillModelPhotos(parseYearPage(html, year, line));
@@ -358,4 +363,38 @@ export async function caseLettersFor(year: number) {
     byName.set(car.name.toLowerCase(), car.caseLetter);
   }
   return { byToy, byName, key };
+}
+
+// Sub-series pages linked from a line's index page: "Pantone Series (2026)" -> { title, name: "Pantone", year: 2026 }
+async function subSeries(index: string) {
+  const html = await wikiPage(index);
+  const seen = new Map<string, { title: string; name: string; year: number }>();
+  for (const m of html?.matchAll(/href="\/wiki\/([^"#?]+)"/g) ?? []) {
+    let title: string;
+    try {
+      title = decodeURIComponent(m[1]).replace(/_/g, " ");
+    } catch {
+      continue;
+    }
+    const y = title.match(/^(.+?) \((\d{4})\)$/);
+    if (!y || seen.has(title)) continue;
+    const name = y[1].replace(/ Series$/, "").replace(/^Hot Wheels (?=\S)/, "HW ");
+    seen.set(title, { title, name, year: Number(y[2]) });
+  }
+  return [...seen.values()];
+}
+
+// Every car of one year's sub-series, each labelled with its sub-series ("Pantone · Mix 1")
+async function fetchSubSeriesYear(line: CatalogLine, index: string, year: number) {
+  const pages = (await subSeries(index)).filter((s) => s.year === year);
+  const lists = await Promise.all(
+    pages.map(async (s) => {
+      const html = await wikiPage(s.title).catch((e) => (console.error("catalog sub-series:", s.title, e), null));
+      return (html ? parseYearPage(html, year, line) : []).map((car) => {
+        const mix = car.series && !/^(vehicles?|cars?|models?|releases?|versions?)$/i.test(car.series) ? car.series : null;
+        return { ...car, series: [s.name, mix].filter(Boolean).join(" · ") };
+      });
+    }),
+  );
+  return lists.flat();
 }

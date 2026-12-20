@@ -37,6 +37,9 @@ export type CatalogLine = {
   name: string;
   // Hot Wheels Wiki page titles for one year of this line; {y} is the year. The first that exists wins.
   pages: readonly string[];
+  // Lines split into themed sub-series pages (Silver Series): the wiki page that links them all.
+  // Each linked page titled "… (YEAR)" is one sub-series of that year.
+  index?: string;
   since: number; // earliest year worth checking
   type: CarType;
 };
@@ -57,6 +60,8 @@ export const LINES = [
   { id: "cc-2-packs", name: "Car Culture 2-Packs", pages: ["{y} Car Culture 2-Packs"], since: 2016, type: "premium" },
   { id: "f1", name: "Formula 1", pages: ["{y} Formula One Collection", "{y} F1"], since: 2022, type: "premium" },
   { id: "rlc", name: "Red Line Club", pages: ["{y} HWC/RLC Releases"], since: 2000, type: "rlc" },
+  // Silver label themed series (J-Imports, Pantone, anniversary colours…): above mainline, below premium
+  { id: "silver-series", name: "Silver Series", pages: [], index: "Themed assortment", since: 2018, type: "other" },
   { id: "racerverse", name: "RacerVerse", pages: ["{y} Hot Wheels RacerVerse"], since: 2022, type: "other" },
   { id: "monster-trucks", name: "Monster Trucks", pages: ["{y} Hot Wheels Monster Trucks"], since: 2009, type: "other" },
 ] as const satisfies readonly CatalogLine[];
