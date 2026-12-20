@@ -503,6 +503,19 @@ export function CatalogPicker({
                 <SearchIcon width={18} height={18} /> Find {query.trim().toUpperCase()} in every year and line
               </button>
             )}
+            {load.data.length > 0 && matches.length === 0 && !allYears && query.trim() && !TOY_CODE.test(query.trim()) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setYear(ALL);
+                  setSeries("");
+                  reset();
+                }}
+                className="btn btn-ghost mb-2 w-full"
+              >
+                <SearchIcon width={18} height={18} /> Search all {line.name} years for &ldquo;{query.trim()}&rdquo;
+              </button>
+            )}
             {load.data.length > 0 && matches.length === 0 && (
               <p className="py-6 text-center text-sm text-muted">
                 No match{filterLabel && ` in ${filterLabel}`}. Try fewer words{filterLabel ? " or clear the filter" : " or another year"}.
