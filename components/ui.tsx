@@ -6,19 +6,36 @@ import { CAR_TYPES, STATUS_LABEL, TYPE_LABEL, type CarType, type Status } from "
 
 export type NavUser = { name: string; email: string; avatarUrl: string | null };
 
-// "HW Garage" mark. Pass href to make it a link (navbar); leave it out on the landing page.
+// J-Hook mark: a blister card on its peg hole, with an empty car-shaped bubble (the car you're still hunting).
+// One path, holes cut out, so the page background shows through in light and dark mode.
+export const LOGO_PATH =
+  "M72 24H184A24 24 0 0 1 208 48V208A24 24 0 0 1 184 232H72A24 24 0 0 1 48 208V48A24 24 0 0 1 72 24Z" +
+  "M115.35 48A14 14 0 0 1 140.65 48H150A6 6 0 0 1 150 60H140.65A14 14 0 0 1 115.35 60H106A6 6 0 0 1 106 48Z" +
+  "M62 178H75A13 13 0 0 0 101 178H153A13 13 0 0 0 179 178H196V168Q196 162 190 161L154 154L134 140Q130 137 124 137H108Q102 137 97 140L70 154Q62 158 62 164Z";
+
+export function LogoMark({ className = "h-8 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="48 24 160 208" className={className} aria-hidden="true">
+      <path fill="currentColor" fillRule="evenodd" d={LOGO_PATH} />
+    </svg>
+  );
+}
+
+// "HW Garage" lockup. Pass href to make it a link (navbar); leave it out on the landing page.
+// On hover the card swings on its peg.
 export function Logo({ href }: { href?: string }) {
   const body = (
     <>
-      <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-sm font-bold text-accent-fg">
-        HW
+      <LogoMark className="logo-swing h-8 w-auto text-accent" />
+      <span className="text-[1.05rem] leading-none">
+        <span className="font-black italic tracking-tight text-accent">HW</span>{" "}
+        <span className="font-semibold tracking-tight">Garage</span>
       </span>
-      <span>Garage</span>
     </>
   );
-  const cls = "flex items-center gap-2 font-semibold tracking-tight";
+  const cls = "logo group flex items-center gap-2";
   return href ? (
-    <Link href={href} className={cls}>
+    <Link href={href} className={cls} aria-label="HW Garage home">
       {body}
     </Link>
   ) : (

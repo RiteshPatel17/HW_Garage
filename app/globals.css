@@ -309,3 +309,24 @@ body::before {
     transition: none;
   }
 }
+
+/* Logo: the blister card swings on its peg hole on hover */
+.logo-swing {
+  transform-origin: 50% 14%;
+}
+.logo:hover .logo-swing,
+.logo:focus-visible .logo-swing {
+  animation: peg-swing 0.9s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+@keyframes peg-swing {
+  0% { transform: rotate(0); }
+  20% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  65% { transform: rotate(-4deg); }
+  85% { transform: rotate(2deg); }
+  100% { transform: rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo:hover .logo-swing,
+  .logo:focus-visible .logo-swing { animation: none; }
+}
