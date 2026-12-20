@@ -9,7 +9,7 @@ import { CatalogResultsSkeleton } from "./skeletons";
 
 const PAGE = 60;
 // Bump when the catalog data changes, so browsers skip their cached copy of the lists
-const CATALOG_VERSION = 6;
+const CATALOG_VERSION = 7;
 
 type Load<T> = { status: "idle" | "loading" } | { status: "error"; message: string } | { status: "done"; data: T };
 

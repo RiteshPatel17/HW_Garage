@@ -31,6 +31,9 @@ function columns(headers: string[]) {
     photos: h.flatMap((s, i) => (s.startsWith("photo") ? [i] : [])),
     caseLetter: find((s) => s.startsWith("case")),
     colour: find((s) => s === "color" || s === "colour" || s.startsWith("body color")),
+    // Color Shifters list the colour in cold and in warm water
+    cold: find((s) => s === "cold"),
+    warm: find((s) => s === "warm"),
     detail: find((s) => ["theme", "film", "driver", "property"].includes(s)),
     labels: h,
   };
@@ -154,6 +157,10 @@ function* wikiRows(html: string) {
   }
 }
 
+// "Black → Purple" for Color Shifters (cold → warm), skipping N/A
+const shiftColours = (cold: string | null, warm: string | null) =>
+  [cold, warm].filter((v) => v && !/^n\/?a$/i.test(v)).join(" → ") || null;
+
 const pickText = (c: string[], i: number) => (i >= 0 ? (text(c[i] ?? "")[0] ?? null) : null);
 
 // Cars in page order. Mainline pages have a Series column and collector numbers;
@@ -184,7 +191,7 @@ export function parseYearPage(html: string, year: number, line: CatalogLine = LI
       year,
       type: mainline ? typeFrom([...seriesLines, name]) : line.type,
       caseLetter: null,
-      colour: pickText(c, col.colour),
+      colour: pickText(c, col.colour) ?? shiftColours(pickText(c, col.cold), pickText(c, col.warm)),
       detail: detail && `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${detail}`,
       ...images(...photoCells),
       wikiUrl: link ? WIKI + link : null,

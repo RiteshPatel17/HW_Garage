@@ -22,6 +22,7 @@ const STORE_PRICES: Record<string, number> = {
   "pop-culture": 8,
   "fast-furious": 8,
   "silver-series": 5,
+  "color-shifters": 6,
   "premium-other": 8,
 };
 const DOLLAR_CURRENCIES: readonly Currency[] = ["USD", "CAD"];
