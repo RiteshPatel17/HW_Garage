@@ -124,19 +124,33 @@ const SKIP_SECTIONS = /^(contents|gallery|see also|references|notes)$/i;
 
 // Every row of every wiki table that has a toy number column, with its columns located by header
 // and the heading of the section the table sits in (premium lines name their sub-series that way)
+const YEAR_HEADING = /^(19|20)\d\d$/;
+
+// Table rows with the heading they sit under. Pages that run for several years (Neon Speeders)
+// put each year under a "2024" heading: that is reported as yearHeading, not as the section.
 function* wikiRows(html: string) {
   let section: string | null = null;
+  let yearHeading: number | null = null;
+  let yearLevel = 0;
   for (const m of html.matchAll(/<h([234])\b[^>]*>([\s\S]*?)<\/h\1>|<table[\s\S]*?<\/table>/gi)) {
     if (m[1]) {
+      const level = Number(m[1]);
       const heading = text(m[2]).join(" ").replace(/\s*\[\s*(edit)?\s*\]\s*$/i, "").trim();
-      section = heading && !SKIP_SECTIONS.test(heading) ? heading : null;
+      if (yearHeading && level <= yearLevel) yearHeading = null; // left that year's part of the page
+      if (YEAR_HEADING.test(heading)) {
+        yearHeading = Number(heading);
+        yearLevel = level;
+        section = null;
+      } else {
+        section = heading && !SKIP_SECTIONS.test(heading) ? heading : null;
+      }
       continue;
     }
     const rows = m[0].split(/<tr\b[^>]*>/i).slice(1);
     if (rows.length < 2) continue;
     const col = columns(cells(rows[0]));
     if (col.toy < 0) continue;
-    for (const row of rows.slice(1)) yield { col, c: cells(row), section };
+    for (const row of rows.slice(1)) yield { col, c: cells(row), section, yearHeading };
   }
 }
 
@@ -144,11 +158,13 @@ const pickText = (c: string[], i: number) => (i >= 0 ? (text(c[i] ?? "")[0] ?? n
 
 // Cars in page order. Mainline pages have a Series column and collector numbers;
 // premium pages group cars under section headings ("Fast Wagons", "Mix 3") with a Series # column.
-export function parseYearPage(html: string, year: number, line: CatalogLine = LINES[0]): CatalogCar[] {
+// pageYear: for a page covering several years (titled with its first year), keep only `year`'s cars
+export function parseYearPage(html: string, year: number, line: CatalogLine = LINES[0], pageYear?: number): CatalogCar[] {
   const mainline = line.id === "mainline";
   const cars: CatalogCar[] = [];
-  for (const { col, c, section } of wikiRows(html)) {
+  for (const { col, c, section, yearHeading } of wikiRows(html)) {
     if (col.name < 0) continue; // not a car list
+    if (pageYear !== undefined && (yearHeading ?? pageYear) !== year) continue;
     const name = text(c[col.name] ?? "")[0];
     if (!name) continue;
     const seriesLines = col.series >= 0 ? text(c[col.series] ?? "") : [];
@@ -265,7 +281,7 @@ export async function availableYears(line: CatalogLine): Promise<number[]> {
   const years = Array.from({ length: latestYear() - line.since + 1 }, (_, i) => latestYear() - i);
   if (line.id === "mainline") return years;
   if (line.index) {
-    const found = new Set((await subSeries(line.index)).map((s) => s.year));
+    const found = await subSeriesYears(line.index);
     return years.filter((y) => found.has(y));
   }
   const titleYear = new Map(years.flatMap((y) => line.pages.map((p) => [p.replace("{y}", String(y)), y] as const)));
@@ -365,11 +381,15 @@ export async function caseLettersFor(year: number) {
   return { byToy, byName, key };
 }
 
-// Sub-series pages linked from a line's index page: "Pantone Series (2026)" -> { title, name: "Pantone", year: 2026 }
-async function subSeries(index: string) {
-  const html = await wikiPage(index);
-  const seen = new Map<string, { title: string; name: string; year: number }>();
-  for (const m of html?.matchAll(/href="\/wiki\/([^"#?]+)"/g) ?? []) {
+// Sub-series pages linked from a line's index pages: "Pantone Series (2026)" -> { title, name: "Pantone", year: 2026 }
+async function subSeries(index: readonly string[]) {
+  const pages = await Promise.all(index.map((p) => wikiPage(p).catch((e) => (console.error("catalog index:", p, e), null))));
+  const seen = new Map<string, { title: string; name: string; year: number; ongoing: boolean }>();
+  for (const html of pages) {
+    // Links above "Past segments" are series still running: their page may carry later years too
+    const past = html?.search(/<h\d[^>]*>[\s\S]{0,200}?Past segments/i) ?? -1;
+    for (const m of html?.matchAll(/href="\/wiki\/([^"#?]+)"/g) ?? []) {
+      const ongoing = past < 0 ? false : (m.index ?? 0) < past;
     let title: string;
     try {
       title = decodeURIComponent(m[1]).replace(/_/g, " ");
@@ -377,20 +397,42 @@ async function subSeries(index: string) {
       continue;
     }
     const y = title.match(/^(.+?) \((\d{4})\)$/);
-    if (!y || seen.has(title)) continue;
+    // Index pages also link single castings ("Nissan Z (2006)"): keep only series pages
+    if (!y || seen.has(title) || !/Series|Hot Ones/.test(y[1])) continue;
     const name = y[1].replace(/ Series$/, "").replace(/^Hot Wheels (?=\S)/, "HW ");
-    seen.set(title, { title, name, year: Number(y[2]) });
+    seen.set(title, { title, name, year: Number(y[2]), ongoing });
+    }
   }
   return [...seen.values()];
 }
 
+// Years covered by a running series' page, from its year headings (pages are cached for a day)
+async function pageYears(title: string, firstYear: number) {
+  const html = await wikiPage(title).catch(() => null);
+  const years = new Set([firstYear]);
+  for (const m of html?.matchAll(/<h[234]\b[^>]*>([\s\S]*?)<\/h[234]>/gi) ?? []) {
+    const h = text(m[1]).join(" ").replace(/\s*\[\s*(edit)?\s*\]\s*$/i, "").trim();
+    if (YEAR_HEADING.test(h)) years.add(Number(h));
+  }
+  return [...years];
+}
+
+async function subSeriesYears(index: readonly string[]) {
+  const all = await subSeries(index);
+  const years = new Set(all.map((s) => s.year));
+  for (const ys of await Promise.all(all.filter((s) => s.ongoing).map((s) => pageYears(s.title, s.year)))) {
+    ys.forEach((y) => years.add(y));
+  }
+  return years;
+}
+
 // Every car of one year's sub-series, each labelled with its sub-series ("Pantone · Mix 1")
-async function fetchSubSeriesYear(line: CatalogLine, index: string, year: number) {
-  const pages = (await subSeries(index)).filter((s) => s.year === year);
+async function fetchSubSeriesYear(line: CatalogLine, index: readonly string[], year: number) {
+  const pages = (await subSeries(index)).filter((s) => s.year === year || (s.ongoing && s.year < year));
   const lists = await Promise.all(
     pages.map(async (s) => {
       const html = await wikiPage(s.title).catch((e) => (console.error("catalog sub-series:", s.title, e), null));
-      return (html ? parseYearPage(html, year, line) : []).map((car) => {
+      return (html ? parseYearPage(html, year, line, s.year) : []).map((car) => {
         const mix = car.series && !/^(vehicles?|cars?|models?|releases?|versions?)$/i.test(car.series) ? car.series : null;
         return { ...car, series: [s.name, mix].filter(Boolean).join(" · ") };
       });
