@@ -43,6 +43,53 @@ function useApi<T>(url: string | null, field: "cars" | "years", attempt: number)
   return result?.key === key ? result.load : { status: "loading" };
 }
 
+const carsUrl = (lineId: string, year: number) => `/api/catalog/${year}?line=${lineId}&v=${CATALOG_VERSION}`;
+
+// "All years": load every year of a line, newest first, a few at a time, showing results as they arrive.
+// Uses the same per-year lists (and cache) as picking one year.
+function useAllYears(lineId: string, years: number[], enabled: boolean, attempt: number) {
+  const [, setTick] = useState(0);
+  const [failed, setFailed] = useState<{ key: string; years: number[] }>({ key: "", years: [] });
+  const key = `${lineId}#${years.join(",")}#${attempt}`;
+
+  useEffect(() => {
+    if (!enabled) return;
+    const queue = years.filter((y) => !apiCache.has(carsUrl(lineId, y)));
+    if (!queue.length) return;
+    const controller = new AbortController();
+    const errors: number[] = [];
+    const worker = async () => {
+      for (let y = queue.shift(); y !== undefined; y = queue.shift()) {
+        try {
+          const res = await fetch(carsUrl(lineId, y), { signal: controller.signal });
+          const body = (await res.json()) as { cars?: CatalogCar[] };
+          if (!res.ok || !body.cars) throw new Error();
+          apiCache.set(carsUrl(lineId, y), body.cars);
+        } catch {
+          if (controller.signal.aborted) return;
+          errors.push(y);
+          setFailed({ key, years: [...errors] });
+        }
+        if (!controller.signal.aborted) setTick((t) => t + 1);
+      }
+    };
+    void Promise.all([worker(), worker(), worker()]);
+    return () => controller.abort();
+  }, [enabled, lineId, years, key]);
+
+  const loaded = years.filter((y) => apiCache.has(carsUrl(lineId, y)));
+  const errors = failed.key === key ? failed.years : [];
+  return {
+    cars: loaded.flatMap((y) => apiCache.get(carsUrl(lineId, y)) as CatalogCar[]),
+    loaded: loaded.length,
+    total: years.length,
+    errors,
+    finished: loaded.length + errors.length >= years.length,
+  };
+}
+
+const ALL = 0; // year menu value for "All years"
+
 const ALL_YEARS = Array.from({ length: latestYear() - FIRST_YEAR + 1 }, (_, i) => latestYear() - i);
 
 const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’`]/g, "");
@@ -131,10 +178,16 @@ export function CatalogPicker({
   // Mainline has a list for every year; other lines started later and skip some years
   const yearsLoad = useApi<number[]>(mainline ? null : `/api/catalog/years?line=${line.id}`, "years", attempt);
   const years = mainline ? ALL_YEARS : yearsLoad.status === "done" ? yearsLoad.data : [];
-  const activeYear = years.includes(year) ? year : years[0];
+  const allYears = year === ALL && years.length > 0;
+  const activeYear = allYears ? ALL : years.includes(year) ? year : years[0];
 
-  const carsLoad = useApi<CatalogCar[]>(activeYear ? `/api/catalog/${activeYear}?line=${line.id}&v=${CATALOG_VERSION}` : null, "cars", attempt);
-  const load: Load<CatalogCar[]> = !mainline && yearsLoad.status !== "done" ? (yearsLoad as Load<never>) : carsLoad;
+  const carsLoad = useApi<CatalogCar[]>(activeYear && !allYears ? carsUrl(line.id, activeYear) : null, "cars", attempt);
+  const every = useAllYears(line.id, years, allYears, attempt);
+  const everyLoad: Load<CatalogCar[]> =
+    every.cars.length || every.finished ? { status: "done", data: every.cars } : { status: "loading" };
+  const load: Load<CatalogCar[]> =
+    !mainline && yearsLoad.status !== "done" ? (yearsLoad as Load<never>) : allYears ? everyLoad : carsLoad;
+  const yearLabel = allYears ? "all years" : String(activeYear);
   const cars = load.status === "done" ? load.data : null;
 
   // Mainline: case letters this year has (Mattel skips I and O). Other lines: sub-series in release order.
@@ -196,6 +249,7 @@ export function CatalogPicker({
           className="field min-w-0 disabled:opacity-50"
         >
           {!years.length && <option value="">{yearsLoad.status === "loading" ? "Year…" : "No years"}</option>}
+          {years.length > 1 && <option value={ALL}>All years</option>}
           {years.map((y) => (
             <option key={y} value={y}>
               {y}
@@ -281,11 +335,25 @@ export function CatalogPicker({
           <>
             <p className="mb-2 text-xs text-subtle">
               {load.data.length === 0
-                ? `The wiki has no ${line.name} list for ${activeYear} yet.`
-                : `${matches.length} of ${load.data.length} ${line.name} cars from ${activeYear}${filterLabel ? `, ${filterLabel}` : ""} · ${
-                    mainline ? "Treasure Hunts first, then by number" : "in release order"
+                ? `The wiki has no ${line.name} list for ${yearLabel} yet.`
+                : `${matches.length} of ${load.data.length} ${line.name} cars from ${yearLabel}${filterLabel ? `, ${filterLabel}` : ""} · ${
+                    allYears ? "newest year first" : mainline ? "Treasure Hunts first, then by number" : "in release order"
                   }`}
             </p>
+            {allYears && !every.finished && (
+              <p className="mb-2 flex items-center gap-2 text-xs text-subtle" role="status">
+                <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+                Loading {every.loaded} of {every.total} years… results appear as they arrive.
+              </p>
+            )}
+            {allYears && every.finished && every.errors.length > 0 && (
+              <p className="mb-2 text-xs text-danger">
+                Couldn&apos;t load {every.errors.length === 1 ? every.errors[0] : `${every.errors.length} years`}.{" "}
+                <button type="button" onClick={() => setAttempt((a) => a + 1)} className="font-medium underline">
+                  Try again
+                </button>
+              </p>
+            )}
             {load.data.length > 0 && matches.length === 0 && (
               <p className="py-6 text-center text-sm text-muted">
                 No match{filterLabel && ` in ${filterLabel}`}. Try fewer words{filterLabel ? " or clear the filter" : " or another year"}.
@@ -324,8 +392,8 @@ export function CatalogPicker({
                       </span>
                       <span className="block truncate text-sm text-muted">
                         {(mainline
-                          ? [c.series, c.seriesNumber, c.toyNumber]
-                          : [activeSeries ? null : c.series, c.detail, c.colour, c.toyNumber]
+                          ? [allYears && c.year, c.series, c.seriesNumber, c.toyNumber]
+                          : [allYears && c.year, activeSeries ? null : c.series, c.detail, c.colour, c.toyNumber]
                         )
                           .filter(Boolean)
                           .join(" · ")}
