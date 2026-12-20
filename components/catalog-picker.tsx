@@ -1,9 +1,9 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, ownedCount, ownedKey, type CatalogCar, type OwnedCounts } from "@/lib/catalog-lines";
 import { quickAddCar } from "@/app/(app)/actions";
-import { CheckIcon, PlusIcon, SearchIcon } from "./icons";
+import { CameraIcon, CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "./icons";
 import { CarImage, TypeBadge, WikiLink } from "./ui";
 import { CatalogResultsSkeleton } from "./skeletons";
 
@@ -88,7 +88,90 @@ function useAllYears(lineId: string, years: number[], enabled: boolean, attempt:
   };
 }
 
+// One catalog car: tap to fill the form, open its wiki page, or quick add it
+function CatalogRow({
+  c,
+  meta,
+  showCase,
+  count,
+  onPick,
+  onAdded,
+}: {
+  c: CatalogCar;
+  meta: string;
+  showCase: boolean;
+  count: number;
+  onPick: (car: CatalogCar) => void;
+  onAdded: () => void;
+}) {
+  return (
+    <li className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => onPick(c)}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-raised focus-visible:bg-raised"
+      >
+        <span className="relative shrink-0" title={c.photoSource === "model" ? "Photo of this model, colour may differ" : undefined}>
+          <CarImage src={c.thumb} alt="" className="h-12 w-20 rounded-lg" />
+          {count > 0 && (
+            <span
+              key={count}
+              title={`You have ${count} in your collection`}
+              className="anim-pop absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-ok px-1.5 text-center text-[11px] font-semibold leading-5 text-bg tabular-nums shadow-sm ring-2 ring-surface"
+            >
+              {count}
+              <span className="sr-only"> in your collection</span>
+            </span>
+          )}
+          {c.photoSource === "model" && (
+            <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 text-[9px] font-medium leading-3 text-white">Model</span>
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            {c.collectorNumber && (
+              <span className="shrink-0 text-xs font-medium tabular-nums text-subtle">#{c.collectorNumber}</span>
+            )}
+            <span className="truncate font-medium">{c.name}</span>
+          </span>
+          <span className="block truncate text-sm text-muted">
+            {meta}
+          </span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <TypeBadge type={c.type} />
+          {c.caseLetter && showCase && <span className="text-xs font-medium text-subtle">Case {c.caseLetter}</span>}
+        </span>
+      </button>
+      <WikiLink name={c.name} href={c.wikiUrl} compact />
+      <QuickAdd
+        car={c}
+        count={count}
+        onAdded={onAdded}
+      />
+    </li>
+  );
+}
+
 const ALL = 0; // year menu value for "All years"
+
+const TOY_CODE = /^[A-Za-z]{3}\d{2}$/;
+
+type Lookup =
+  | { status: "idle" }
+  | { status: "reading"; progress: number }
+  | { status: "looking"; code: string }
+  | { status: "found"; code: string; cars: CatalogCar[] }
+  | { status: "none"; codes: string[] }
+  | { status: "error"; message: string };
+
+// Ask the server which release has this toy number, in any year or line
+async function lookUpToyNumber(code: string): Promise<CatalogCar[]> {
+  const res = await fetch(`/api/catalog/toy?code=${encodeURIComponent(code)}&v=${CATALOG_VERSION}`);
+  const body = (await res.json()) as { cars?: CatalogCar[]; error?: string };
+  if (!res.ok || !body.cars) throw new Error(body.error ?? "Couldn't look that up.");
+  return body.cars;
+}
 
 const ALL_YEARS = Array.from({ length: latestYear() - FIRST_YEAR + 1 }, (_, i) => latestYear() - i);
 
@@ -171,6 +254,39 @@ export function CatalogPicker({
   const [added, setAdded] = useState<Record<string, number>>({});
   const countOf = (c: CatalogCar) =>
     Math.max(ownedCount(owned, c), ownedCount(ownedAtStart, c) + (added[ownedKey(c)] ?? 0));
+  // Scan or type a toy number (the code by the J-hook, like HRW33) to find a car in any year
+  const [lookup, setLookup] = useState<Lookup>({ status: "idle" });
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function findCodes(codes: string[]) {
+    for (const code of codes) {
+      setLookup({ status: "looking", code });
+      const cars = await lookUpToyNumber(code);
+      if (cars.length) return setLookup({ status: "found", code, cars });
+    }
+    setLookup({ status: "none", codes });
+  }
+
+  async function scan(file: File | undefined) {
+    if (!file) return;
+    try {
+      setLookup({ status: "reading", progress: 0 });
+      const { readToyNumbers } = await import("@/lib/toy-scan");
+      const codes = await readToyNumbers(file, (progress) => setLookup({ status: "reading", progress }));
+      await findCodes(codes);
+    } catch (e) {
+      console.error("toy scan:", e);
+      setLookup({ status: "error", message: e instanceof Error && e.message ? e.message : "Couldn't read that photo." });
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  function findTyped(code: string) {
+    findCodes([code.toUpperCase()]).catch((e: Error) => setLookup({ status: "error", message: e.message }));
+  }
+
+  const addOne = (c: CatalogCar) => setAdded((a) => ({ ...a, [ownedKey(c)]: (a[ownedKey(c)] ?? 0) + 1 }));
 
   const line = findLine(lineId) ?? LINES[0];
   const mainline = line.id === "mainline";
@@ -308,10 +424,38 @@ export function CatalogPicker({
             placeholder="Name, colour, toy #"
             enterKeyHint="search"
             autoComplete="off"
-            className="field pl-10"
+            className="field pl-10 pr-12"
+          />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={lookup.status === "reading" || lookup.status === "looking"}
+            title="Scan the toy number on the back of the card"
+            className="icon-btn absolute right-1 top-1/2 -translate-y-1/2 hover:text-accent disabled:opacity-50"
+          >
+            <CameraIcon width={18} height={18} />
+            <span className="sr-only">Scan toy number from a photo</span>
+          </button>
+          {/* capture: phones open the back camera straight away; computers pick a photo */}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => void scan(e.target.files?.[0])}
           />
         </label>
       </div>
+
+      <ToyLookup
+        lookup={lookup}
+        onClose={() => setLookup({ status: "idle" })}
+        onRetry={() => fileRef.current?.click()}
+        countOf={countOf}
+        onPick={onPick}
+        onAdded={addOne}
+      />
 
       <div className="mt-4" aria-live="polite" aria-busy={load.status === "loading"}>
         {load.status === "loading" && (
@@ -354,6 +498,11 @@ export function CatalogPicker({
                 </button>
               </p>
             )}
+            {load.data.length > 0 && matches.length === 0 && TOY_CODE.test(query.trim()) && lookup.status === "idle" && (
+              <button type="button" onClick={() => findTyped(query.trim())} className="btn btn-ghost mb-2 w-full">
+                <SearchIcon width={18} height={18} /> Find {query.trim().toUpperCase()} in every year and line
+              </button>
+            )}
             {load.data.length > 0 && matches.length === 0 && (
               <p className="py-6 text-center text-sm text-muted">
                 No match{filterLabel && ` in ${filterLabel}`}. Try fewer words{filterLabel ? " or clear the filter" : " or another year"}.
@@ -361,56 +510,20 @@ export function CatalogPicker({
             )}
             <ul className="max-h-[26rem] space-y-1 overflow-y-auto overscroll-contain rounded-xl">
               {matches.slice(0, shown).map((c, i) => (
-                <li key={`${c.toyNumber}-${c.name}-${i}`} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onPick(c)}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-raised focus-visible:bg-raised"
-                  >
-                    <span className="relative shrink-0" title={c.photoSource === "model" ? "Photo of this model, colour may differ" : undefined}>
-                      <CarImage src={c.thumb} alt="" className="h-12 w-20 rounded-lg" />
-                      {countOf(c) > 0 && (
-                        <span
-                          key={countOf(c)}
-                          title={`You have ${countOf(c)} in your collection`}
-                          className="anim-pop absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-ok px-1.5 text-center text-[11px] font-semibold leading-5 text-bg tabular-nums shadow-sm ring-2 ring-surface"
-                        >
-                          {countOf(c)}
-                          <span className="sr-only"> in your collection</span>
-                        </span>
-                      )}
-                      {c.photoSource === "model" && (
-                        <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 text-[9px] font-medium leading-3 text-white">Model</span>
-                      )}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        {c.collectorNumber && (
-                          <span className="shrink-0 text-xs font-medium tabular-nums text-subtle">#{c.collectorNumber}</span>
-                        )}
-                        <span className="truncate font-medium">{c.name}</span>
-                      </span>
-                      <span className="block truncate text-sm text-muted">
-                        {(mainline
-                          ? [allYears && c.year, c.series, c.seriesNumber, c.toyNumber]
-                          : [allYears && c.year, activeSeries ? null : c.series, c.detail, c.colour, c.toyNumber]
-                        )
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <TypeBadge type={c.type} />
-                      {c.caseLetter && !activeCase && <span className="text-xs font-medium text-subtle">Case {c.caseLetter}</span>}
-                    </span>
-                  </button>
-                  <WikiLink name={c.name} href={c.wikiUrl} compact />
-                  <QuickAdd
-                    car={c}
-                    count={countOf(c)}
-                    onAdded={() => setAdded((a) => ({ ...a, [ownedKey(c)]: (a[ownedKey(c)] ?? 0) + 1 }))}
-                  />
-                </li>
+                <CatalogRow
+                  key={`${c.toyNumber}-${c.name}-${i}`}
+                  c={c}
+                  meta={(mainline
+                    ? [allYears && c.year, c.series, c.seriesNumber, c.toyNumber]
+                    : [allYears && c.year, activeSeries ? null : c.series, c.detail, c.colour, c.toyNumber]
+                  )
+                    .filter(Boolean)
+                    .join(" · ")}
+                  showCase={!activeCase}
+                  count={countOf(c)}
+                  onPick={onPick}
+                  onAdded={() => addOne(c)}
+                />
               ))}
             </ul>
             {matches.length > shown && (
@@ -434,5 +547,76 @@ export function CatalogPicker({
         and the wiki.
       </p>
     </section>
+  );
+}
+
+// Result of scanning or typing a toy number: progress, the car(s) found, or what to try next
+function ToyLookup({
+  lookup,
+  onClose,
+  onRetry,
+  countOf,
+  onPick,
+  onAdded,
+}: {
+  lookup: Lookup;
+  onClose: () => void;
+  onRetry: () => void;
+  countOf: (c: CatalogCar) => number;
+  onPick: (car: CatalogCar) => void;
+  onAdded: (car: CatalogCar) => void;
+}) {
+  if (lookup.status === "idle") return null;
+  const busy = lookup.status === "reading" || lookup.status === "looking";
+
+  return (
+    <div className="anim-rise mt-3 rounded-xl border border-accent/40 bg-accent-soft/40 p-3" role="status" aria-live="polite">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+          {busy && (
+            <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+          )}
+          {lookup.status === "reading" && `Reading the code… ${Math.round(lookup.progress * 100)}%`}
+          {lookup.status === "looking" && `Looking up ${lookup.code}…`}
+          {lookup.status === "found" && `Found ${lookup.code}`}
+          {lookup.status === "none" &&
+            (lookup.codes.length
+              ? `No car found for ${lookup.codes.join(", ")}`
+              : "Couldn't spot a toy number in that photo")}
+          {lookup.status === "error" && <span className="text-danger">{lookup.message}</span>}
+        </p>
+        {!busy && (
+          <button type="button" onClick={onClose} className="icon-btn shrink-0" aria-label="Close">
+            <CloseIcon width={16} height={16} />
+          </button>
+        )}
+      </div>
+
+      {lookup.status === "found" && (
+        <ul className="mt-2 space-y-1">
+          {lookup.cars.map((c, i) => (
+            <CatalogRow
+              key={`${c.toyNumber}-${c.name}-${i}`}
+              c={c}
+              meta={[c.line ?? "Mainline", c.year, c.series, c.seriesNumber, c.toyNumber].filter(Boolean).join(" · ")}
+              showCase
+              count={countOf(c)}
+              onPick={onPick}
+              onAdded={() => onAdded(c)}
+            />
+          ))}
+        </ul>
+      )}
+
+      {(lookup.status === "none" || lookup.status === "error") && (
+        <p className="mt-1 text-sm text-muted">
+          Get close to the small code by the hook (like <strong>HRW33</strong>-4B10), keep it sharp and well lit,{" "}
+          <button type="button" onClick={onRetry} className="font-medium text-accent underline underline-offset-2">
+            then try again
+          </button>
+          . Or type the first 5 characters in the search box.
+        </p>
+      )}
+    </div>
   );
 }

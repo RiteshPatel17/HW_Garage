@@ -463,3 +463,59 @@ async function fetchSubSeriesYear(line: CatalogLine, year: number) {
   );
   return lists.flat();
 }
+
+// A toy number as printed on the card ("HRW33-4B10" -> "HRW33"), or null if it doesn't look like one
+export function toToyNumber(raw: string) {
+  const m = raw.toUpperCase().match(/\b([A-Z]{3}\d{2})(?:\b|-)/) ?? raw.toUpperCase().replace(/\s+/g, "").match(/^([A-Z]{3}\d{2})$/);
+  return m ? m[1] : null;
+}
+
+// Find the release(s) with this toy number in any year or line: the wiki search says which list pages
+// mention it, and those lists (already cached for the catalog) give the full car.
+export async function findByToyNumber(code: string): Promise<CatalogCar[]> {
+  const url = new URL(`${WIKI}/api.php`);
+  url.search = new URLSearchParams({
+    action: "query",
+    list: "search",
+    srsearch: code,
+    srwhat: "text",
+    srlimit: "10",
+    format: "json",
+    formatversion: "2",
+  }).toString();
+  const data = (await get(url, "json")) as { query?: { search?: { title: string }[] } };
+  const titles = data.query?.search?.map((r) => r.title) ?? [];
+
+  // Which catalog list each search hit is: [line, year]
+  const silver = (LINES as readonly CatalogLine[]).find((l) => l.index);
+  const lists: [CatalogLine, number][] = [];
+  for (const title of titles) {
+    const mainline = title.match(/^List of (\d{4}) Hot Wheels$/);
+    if (mainline) {
+      lists.push([LINES[0], Number(mainline[1])]);
+      continue;
+    }
+    const line = LINES.find((l) => l.pages.some((p) => new RegExp(`^${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("\\{y\\}", "(\\d{4})")}$`).test(title)));
+    const y = title.match(/(\d{4})/);
+    if (line && y) {
+      lists.push([line, Number(y[1])]);
+      continue;
+    }
+    const series = title.match(/^(.+?(?:Series|Hot Ones)) \((\d{4})\)$/);
+    if (silver && series) {
+      // A running series' page may hold later years too
+      for (let year = Number(series[2]); year <= latestYear(); year++) lists.push([silver, year]);
+    }
+  }
+
+  const want = key(code);
+  const tried = new Set<string>();
+  for (const [line, year] of lists) {
+    if (tried.has(`${line.id}:${year}`)) continue;
+    tried.add(`${line.id}:${year}`);
+    const cars = await fetchLineYear(line, year).catch(() => []);
+    const hits = cars.filter((c) => c.toyNumber && key(c.toyNumber) === want);
+    if (hits.length) return hits;
+  }
+  return [];
+}

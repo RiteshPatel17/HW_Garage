@@ -44,6 +44,13 @@ export default function PrivacyPage() {
         aren&apos;t listed anywhere. Don&apos;t upload photos with personal information in them.
       </p>
 
+      <H2>Scanning a toy number</H2>
+      <p>
+        When you scan the code on a card, the photo is read on your own device and is never uploaded or stored. Only
+        the code it finds (like HRW33) is sent to our server to look up the car. The text-reading tool is downloaded
+        from the jsDelivr CDN the first time you scan, which (like any website) can see your IP address.
+      </p>
+
       <H2>Cookies and local storage</H2>
       <p>We only use what the app needs to work. There are no advertising or analytics cookies, so there&apos;s no cookie banner.</p>
       <ul className="list-disc space-y-1.5 pl-5">
