@@ -276,18 +276,9 @@ async function casesFromWikiTH(year: number) {
   return map;
 }
 
-// Years the wiki has a page for, for one line (one batched query per 50 titles)
-export async function availableYears(line: CatalogLine): Promise<number[]> {
-  const years = Array.from({ length: latestYear() - line.since + 1 }, (_, i) => latestYear() - i);
-  if (line.id === "mainline") return years;
-  if (line.index) {
-    const found = await subSeriesYears(line.index);
-    return years.filter((y) => found.has(y));
-  }
-  const titleYear = new Map(years.flatMap((y) => line.pages.map((p) => [p.replace("{y}", String(y)), y] as const)));
-  const titles = [...titleYear.keys()];
-  const found = new Set<number>();
-
+// Which of these page titles exist on the wiki (one query per 50 titles, following renames and redirects)
+async function existingTitles(titles: string[]) {
+  const found = new Set<string>();
   for (let i = 0; i < titles.length; i += 50) {
     const url = new URL(`${WIKI}/api.php`);
     url.search = new URLSearchParams({
@@ -311,15 +302,32 @@ export async function availableYears(line: CatalogLine): Promise<number[]> {
       const n = q.normalized?.find((x) => x.from === t)?.to ?? t;
       return q.redirects?.find((x) => x.from === n)?.to ?? n;
     };
-    for (const t of titles.slice(i, i + 50)) if (exists.has(resolve(t))) found.add(titleYear.get(t)!);
+    for (const t of titles.slice(i, i + 50)) if (exists.has(resolve(t))) found.add(t);
   }
+  return found;
+}
+
+// Years the wiki has a page for, for one line (one batched query per 50 titles)
+export async function availableYears(line: CatalogLine): Promise<number[]> {
+  const years = Array.from({ length: latestYear() - line.since + 1 }, (_, i) => latestYear() - i);
+  if (line.id === "mainline") return years;
+  if (line.index) {
+    const found = await subSeriesYears(line.index, line.since);
+    return years.filter((y) => found.has(y));
+  }
+  const titleYear = new Map(years.flatMap((y) => line.pages.map((p) => [p.replace("{y}", String(y)), y] as const)));
+  const titles = [...titleYear.keys()];
+  const found = new Set<number>();
+
+  const exists = await existingTitles(titles);
+  for (const t of titles) if (exists.has(t)) found.add(titleYear.get(t)!);
   return years.filter((y) => found.has(y));
 }
 
 // One year of a non-mainline line: the first of its page titles that exists
 export async function fetchLineYear(line: CatalogLine, year: number): Promise<CatalogCar[]> {
   if (line.id === "mainline") return fetchYear(year);
-  if (line.index) return fillModelPhotos(await fetchSubSeriesYear(line, line.index, year));
+  if (line.index) return fillModelPhotos(await fetchSubSeriesYear(line, year));
   for (const page of line.pages) {
     const html = await wikiPage(page.replace("{y}", String(year)));
     if (html) return fillModelPhotos(parseYearPage(html, year, line));
@@ -381,8 +389,10 @@ export async function caseLettersFor(year: number) {
   return { byToy, byName, key };
 }
 
-// Sub-series pages linked from a line's index pages: "Pantone Series (2026)" -> { title, name: "Pantone", year: 2026 }
-async function subSeries(index: readonly string[]) {
+// Sub-series pages linked from a line's index pages: "Pantone Series (2026)" -> { title, name: "Pantone", year: 2026 }.
+// Index pages only link some years of a recurring set (Batman, Halloween…), so every set found is also
+// looked up in the other years since `since`.
+async function subSeries(index: readonly string[], since: number) {
   const pages = await Promise.all(index.map((p) => wikiPage(p).catch((e) => (console.error("catalog index:", p, e), null))));
   const seen = new Map<string, { title: string; name: string; year: number; ongoing: boolean }>();
   for (const html of pages) {
@@ -403,6 +413,19 @@ async function subSeries(index: readonly string[]) {
     seen.set(title, { title, name, year: Number(y[2]), ongoing });
     }
   }
+
+  const bases = new Map([...seen.values()].map((s) => [s.title.replace(/ \(\d{4}\)$/, ""), s.name]));
+  const guesses: { title: string; name: string; year: number }[] = [];
+  for (const [base, name] of bases) {
+    for (let year = since; year <= latestYear(); year++) {
+      const title = `${base} (${year})`;
+      if (!seen.has(title)) guesses.push({ title, name, year });
+    }
+  }
+  const exists = await existingTitles(guesses.map((g) => g.title)).catch(
+    (e) => (console.error("catalog sub-series years:", e), new Set<string>()),
+  );
+  for (const g of guesses) if (exists.has(g.title)) seen.set(g.title, { ...g, ongoing: false });
   return [...seen.values()];
 }
 
@@ -417,8 +440,8 @@ async function pageYears(title: string, firstYear: number) {
   return [...years];
 }
 
-async function subSeriesYears(index: readonly string[]) {
-  const all = await subSeries(index);
+async function subSeriesYears(index: readonly string[], since: number) {
+  const all = await subSeries(index, since);
   const years = new Set(all.map((s) => s.year));
   for (const ys of await Promise.all(all.filter((s) => s.ongoing).map((s) => pageYears(s.title, s.year)))) {
     ys.forEach((y) => years.add(y));
@@ -427,8 +450,8 @@ async function subSeriesYears(index: readonly string[]) {
 }
 
 // Every car of one year's sub-series, each labelled with its sub-series ("Pantone · Mix 1")
-async function fetchSubSeriesYear(line: CatalogLine, index: readonly string[], year: number) {
-  const pages = (await subSeries(index)).filter((s) => s.year === year || (s.ongoing && s.year < year));
+async function fetchSubSeriesYear(line: CatalogLine, year: number) {
+  const pages = (await subSeries(line.index ?? [], line.since)).filter((s) => s.year === year || (s.ongoing && s.year < year));
   const lists = await Promise.all(
     pages.map(async (s) => {
       const html = await wikiPage(s.title).catch((e) => (console.error("catalog sub-series:", s.title, e), null));
