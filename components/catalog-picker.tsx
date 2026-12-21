@@ -159,11 +159,12 @@ const TOY_CODE = /^[A-Za-z]{3}\d{2}$/;
 
 type Lookup =
   | { status: "idle" }
+  | { status: "photo" }
   | { status: "reading"; progress: number }
   | { status: "looking"; code: string }
   | { status: "matching" }
   | { status: "found"; title: string; cars: CatalogCar[] }
-  | { status: "none"; codes: string[] }
+  | { status: "none"; codes: string[]; seen?: string }
   | { status: "error"; message: string };
 
 // Ask the server which release has this toy number, in any year or line
@@ -186,6 +187,34 @@ async function matchCardText(text: string): Promise<CatalogCar[]> {
   if (!res.ok || !body.cars) throw new Error(body.error ?? "Couldn't look that up.");
   return body.cars;
 }
+
+type CardPhotoResult = {
+  cars: CatalogCar[];
+  sure: boolean;
+  read: { toyCode: string | null; cars: { name: string; series: string | null; seriesNumber: string | null; collectorNumber: string | null }[] };
+};
+
+// Send the photo to be read (name, series, numbers, year, colour, or the toy number on the back) and
+// matched to the exact release. null when the reader isn't set up on this server.
+async function readCardPhoto(file: File): Promise<CardPhotoResult | null> {
+  const { photoForUpload } = await import("@/lib/toy-scan");
+  const res = await fetch("/api/catalog/card-photo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image: await photoForUpload(file) }),
+  });
+  if (res.status === 503) return null;
+  const body = (await res.json()) as Partial<CardPhotoResult> & { error?: string };
+  if (!res.ok || !body.cars || !body.read) throw new Error(body.error ?? "Couldn't read that photo.");
+  return body as CardPhotoResult;
+}
+
+// What the reader saw, to show when nothing matched: "The Bat · 18/20"
+const seenOn = (read: CardPhotoResult["read"]) =>
+  read.cars
+    .map((c) => [c.name, c.series, c.seriesNumber ?? c.collectorNumber].filter(Boolean).join(" · "))
+    .concat(read.toyCode ? [read.toyCode] : [])
+    .join(", ");
 
 const ALL_YEARS = Array.from({ length: latestYear() - FIRST_YEAR + 1 }, (_, i) => latestYear() - i);
 
@@ -289,6 +318,18 @@ export function CatalogPicker({
   async function scan(file: File | undefined) {
     if (!file) return;
     try {
+      setLookup({ status: "photo" });
+      const result = await readCardPhoto(file);
+      if (result) {
+        const { cars, sure, read } = result;
+        setLookup(
+          cars.length
+            ? { status: "found", title: sure ? "Found it" : cars.length === 1 ? "Is it this one?" : "Is it one of these?", cars }
+            : { status: "none", codes: [], seen: seenOn(read) },
+        );
+        return;
+      }
+      // Card reader not set up: read the text on the phone instead
       setLookup({ status: "reading", progress: 0 });
       const { readCard } = await import("@/lib/toy-scan");
       const { text, codes } = await readCard(file, (progress) => setLookup({ status: "reading", progress }));
@@ -456,7 +497,7 @@ export function CatalogPicker({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            disabled={lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching"}
+            disabled={lookup.status === "photo" || lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching"}
             title="Scan a card: the front, or the toy number on the back"
             className="icon-btn absolute right-1 top-1/2 -translate-y-1/2 hover:text-accent disabled:opacity-50"
           >
@@ -607,7 +648,8 @@ function ToyLookup({
   onAdded: (car: CatalogCar) => void;
 }) {
   if (lookup.status === "idle") return null;
-  const busy = lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching";
+  const busy =
+    lookup.status === "photo" || lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching";
 
   return (
     <div className="anim-rise mt-3 rounded-xl border border-accent/40 bg-accent-soft/40 p-3" role="status" aria-live="polite">
@@ -616,12 +658,17 @@ function ToyLookup({
           {busy && (
             <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
           )}
+          {lookup.status === "photo" && "Reading the card…"}
           {lookup.status === "reading" && `Reading the card… ${Math.round(lookup.progress * 100)}%`}
           {lookup.status === "looking" && `Looking up ${lookup.code}…`}
           {lookup.status === "matching" && "Matching the card…"}
           {lookup.status === "found" && lookup.title}
           {lookup.status === "none" &&
-            (lookup.codes.length ? `No car found for ${lookup.codes.join(", ")}` : "Couldn't find the car on that card")}
+            (lookup.seen
+              ? `Read “${lookup.seen}” but couldn't find that release`
+              : lookup.codes.length
+                ? `No car found for ${lookup.codes.join(", ")}`
+                : "Couldn't find the car on that card")}
           {lookup.status === "error" && <span className="text-danger">{lookup.message}</span>}
         </p>
         {!busy && (

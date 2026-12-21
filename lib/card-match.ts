@@ -109,3 +109,90 @@ export function matchCard(card: CardText, cars: CatalogCar[], limit = 6): Catalo
   const top = scored[0][1];
   return scored.filter(([, s]) => s >= top * 0.6).slice(0, limit).map(([c]) => c);
 }
+
+// ---- Matching what the card reader (Claude) read: clean name, series, numbers, year, colour ----
+
+type ReadCar = {
+  name: string;
+  line: string | null;
+  series: string | null;
+  seriesNumber: string | null;
+  collectorNumber: string | null;
+  year: number | null;
+  colour: string | null;
+};
+
+// How alike two names are, 0..1, both ways round (extra words on either side lower it)
+export function nameLikeness(a: string, b: string) {
+  return (phraseScore(a, words(b)) + phraseScore(b, words(a))) / 2;
+}
+
+// Agreeing numbers count a lot; a clearly different number counts against
+function numberScore(read: string | null, car: string | null, hit: number, miss: number) {
+  const r = fraction(read);
+  const c = fraction(car);
+  if (!r || !c) return 0;
+  return r === c ? hit : -miss;
+}
+
+function readScore(read: ReadCar, c: CatalogCar) {
+  const name = nameLikeness(read.name, c.name);
+  if (name < 0.7) return null;
+  let score = name * 10;
+  score += numberScore(read.collectorNumber, c.collectorNumber, 5, 3);
+  score += numberScore(read.seriesNumber, c.seriesNumber, 4, 2);
+  const readSeries = [read.line, read.series].filter(Boolean).join(" ");
+  const carSeries = [c.line, c.series].filter(Boolean).join(" ");
+  if (readSeries && carSeries) score += 3 * phraseScore(readSeries, words(carSeries));
+  if (read.year) score += read.year === c.year ? 2 : Math.abs(read.year - c.year) === 1 ? 0 : -2;
+  if (read.colour && c.colour) score += phraseScore(read.colour, words(c.colour));
+  return { score, name, numbers: numberScore(read.collectorNumber, c.collectorNumber, 1, 0) + numberScore(read.seriesNumber, c.seriesNumber, 1, 0) };
+}
+
+// The catalog release(s) for one car read off a card. `sure` when one release clearly wins:
+// the name agrees and a printed number matches, well ahead of the next best.
+export function matchRead(read: ReadCar, cars: CatalogCar[], limit = 6): { cars: CatalogCar[]; sure: boolean } {
+  const scored = cars
+    .flatMap((c) => {
+      const s = readScore(read, c);
+      return s ? [{ c, ...s }] : [];
+    })
+    .sort((a, b) => b.score - a.score);
+  if (!scored.length) return { cars: [], sure: false };
+  const [top, next] = scored;
+  const sure = top.name >= 0.9 && top.numbers > 0 && (!next || top.score - next.score >= 3);
+  if (sure) return { cars: [top.c], sure };
+  return { cars: scored.filter((s) => s.score >= top.score - 4).slice(0, limit).map((s) => s.c), sure };
+}
+
+// One release listed on a car's own wiki page (its versions table)
+export type CastingVersion = { year: number; series: string; colour: string | null; toyNumber: string; collectorNumber: string | null };
+
+// The releases on the car's page that fit what's printed on the card, best first. `sure` when one
+// clearly wins on a printed number (series "18/20" or collector "123/250").
+export function matchVersions(read: ReadCar, versions: CastingVersion[]): { versions: CastingVersion[]; sure: boolean } {
+  const readSeries = [read.line, read.series].filter(Boolean).join(" ");
+  const scored = versions
+    .map((v) => {
+      const inSeries = fraction(v.series);
+      let numbers = 0;
+      let score = 0;
+      const sn = fraction(read.seriesNumber);
+      if (sn && inSeries) score += sn === inSeries ? (numbers++, 5) : -3;
+      const cn = fraction(read.collectorNumber);
+      const vcn = fraction(v.collectorNumber) ?? (/\d+\/\d+/.test(v.series) && read.collectorNumber ? inSeries : null);
+      if (cn && vcn) score += cn === vcn ? (numbers++, 5) : -3;
+      const seriesLike = readSeries ? phraseScore(readSeries, words(v.series)) : 0;
+      score += 4 * seriesLike;
+      if (read.year) score += read.year === v.year ? 3 : Math.abs(read.year - v.year) === 1 ? 0 : -3;
+      if (read.colour && v.colour) score += 1.5 * phraseScore(read.colour, words(v.colour));
+      return { v, score, numbers, seriesLike };
+    })
+    .sort((a, b) => b.score - a.score || b.v.year - a.v.year);
+  if (!scored.length) return { versions: [], sure: false };
+  const top = scored[0];
+  const close = scored.filter((s) => s.score >= top.score - 2);
+  // One release clearly ahead, backed by a printed number or the exact series name
+  const sure = scored.length === 1 || (close.length === 1 && (top.numbers > 0 || top.seriesLike >= 0.9));
+  return { versions: close.slice(0, 4).map((s) => s.v), sure };
+}

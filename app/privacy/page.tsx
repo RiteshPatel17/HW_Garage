@@ -46,10 +46,10 @@ export default function PrivacyPage() {
 
       <H2>Scanning a card</H2>
       <p>
-        When you scan a card, the photo is read on your own device and is never uploaded or stored. Only the text it
-        finds (the code like HRW33, or the words printed on the card) is sent to our server to look up the car, and it
-        isn&apos;t kept. The text-reading tool is downloaded
-        from the jsDelivr CDN the first time you scan, which (like any website) can see your IP address.
+        When you scan a card, a smaller copy of the photo is sent to our server and read by Anthropic&apos;s Claude AI to
+        find the car&apos;s name, series and numbers (or the toy number on the back). The photo is used only for that
+        one read: we don&apos;t save it, and Anthropic doesn&apos;t use it to train its models. Only take photos of the
+        card, not of people or anything private.
       </p>
 
       <H2>Cookies and local storage</H2>
@@ -70,6 +70,7 @@ export default function PrivacyPage() {
       <ul className="list-disc space-y-1.5 pl-5">
         <li><strong className="text-fg">Supabase</strong>: sign-in, database and photo storage.</li>
         <li><strong className="text-fg">Vercel</strong>: hosting.</li>
+        <li><strong className="text-fg">Anthropic</strong>: reads card photos when you scan a card.</li>
         <li><strong className="text-fg">Google</strong>: sign-in only.</li>
       </ul>
       <p>

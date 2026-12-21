@@ -6,7 +6,8 @@
 import type { CarType } from "./cars";
 import { FIRST_YEAR, LINES, latestYear, type CatalogCar, type CatalogLine } from "./catalog-lines";
 import { textLines } from "./html";
-import { matchCard, readCardText } from "./card-match";
+import { matchCard, matchRead, matchVersions, nameLikeness, readCardText, type CastingVersion } from "./card-match";
+import type { CardCar } from "./card-vision";
 
 export { FIRST_YEAR, latestYear, type CatalogCar };
 
@@ -559,6 +560,69 @@ export async function findByCardText(text: string): Promise<CatalogCar[]> {
   const unique = lists.filter(([l, y]) => !seen.has(`${l.id}:${y}`) && seen.add(`${l.id}:${y}`));
   const cars = (await inBatches(unique, 4, ([l, y]) => fetchLineYear(l, y, false).catch(() => []))).flat();
   return fillModelPhotos(matchCard(card, cars));
+}
+
+// Every release in a car's own wiki page (its versions table): year, series and number, colour, toy number
+async function castingVersions(title: string): Promise<CastingVersion[]> {
+  const html = await wikiPage(title);
+  if (!html) return [];
+  const out: CastingVersion[] = [];
+  for (const { col, c } of wikiRows(html)) {
+    const yearCol = col.labels.indexOf("year");
+    const year = Number(pickText(c, yearCol));
+    const toyNumber = toToyNumber(pickText(c, col.toy) ?? "");
+    if (yearCol < 0 || !year || !toyNumber) continue;
+    out.push({
+      year,
+      series: col.series >= 0 ? text(c[col.series] ?? "").join(" ") : "",
+      colour: pickText(c, col.colour),
+      toyNumber,
+      collectorNumber: pickText(c, col.col),
+    });
+  }
+  return out;
+}
+
+// The exact release of one car the card reader saw: find the car's own wiki page, pick the release whose
+// series, number, year and colour fit the card, and look that release up by its toy number.
+async function findReadCar(car: CardCar): Promise<{ cars: CatalogCar[]; sure: boolean }> {
+  const titles = await wikiSearch(`"${car.name}"`, 10).catch(() => [] as string[]);
+  const casting = titles
+    .map((t) => ({ t, like: nameLikeness(car.name, t) }))
+    .filter((x) => x.like >= 0.85)
+    .sort((a, b) => b.like - a.like)[0]?.t;
+  if (casting) {
+    const versions = await castingVersions(casting).catch(() => []);
+    const picked = matchVersions(car, versions);
+    const found = (await inBatches(picked.versions, 2, (v) => findByToyNumber(v.toyNumber).catch(() => []))).flat();
+    if (found.length) return { cars: found, sure: picked.sure && found.length === 1 };
+  }
+
+  // No page or no toy numbers on it: compare against the catalog lists the search points to, plus the
+  // mainline (and any named line) for the printed year or the last two years
+  const lists: [CatalogLine, number][] = listsForTitles(titles).slice(0, 10);
+  const named = car.line ? (LINES as readonly CatalogLine[]).find((l) => l.name.toLowerCase() === car.line!.toLowerCase()) : undefined;
+  for (const year of car.year ? [car.year, car.year + 1] : [latestYear(), latestYear() - 1]) {
+    if (year > latestYear()) continue;
+    for (const line of named && named !== LINES[0] ? [LINES[0], named] : [LINES[0]]) if (year >= line.since) lists.push([line, year]);
+  }
+  const tried = new Set<string>();
+  const unique = lists.filter(([l, y]) => !tried.has(`${l.id}:${y}`) && tried.add(`${l.id}:${y}`));
+  const cars = (await inBatches(unique, 4, ([l, y]) => fetchLineYear(l, y, false).catch(() => []))).flat();
+  return matchRead(car, cars);
+}
+
+// The exact release(s) for the car(s) the card reader saw (several in a multipack)
+export async function findByCardRead(read: CardCar[]): Promise<{ cars: CatalogCar[]; sure: boolean }> {
+  const results = await inBatches(read.slice(0, 5), 2, findReadCar);
+  const seen = new Set<string>();
+  const cars = results
+    .flatMap((r) => r.cars)
+    .filter((c) => {
+      const k = `${c.toyNumber}|${c.name}|${c.year}|${c.line}|${c.series}|${c.seriesNumber}`;
+      return !seen.has(k) && seen.add(k);
+    });
+  return { cars: await fillModelPhotos(cars), sure: results.length > 0 && results.every((r) => r.sure) };
 }
 
 export async function findByToyNumber(code: string): Promise<CatalogCar[]> {

@@ -64,3 +64,16 @@ export async function readCard(file: File, onProgress?: (p: number) => void): Pr
     await worker.terminate();
   }
 }
+
+// Colour JPEG of the photo, at most 1568 px on its long side (what the card reader reads best), as base64.
+// Small enough to send quickly from a phone.
+export async function photoForUpload(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+}
