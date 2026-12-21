@@ -6,6 +6,7 @@
 import type { CarType } from "./cars";
 import { FIRST_YEAR, LINES, latestYear, type CatalogCar, type CatalogLine } from "./catalog-lines";
 import { textLines } from "./html";
+import { matchCard, readCardText } from "./card-match";
 
 export { FIRST_YEAR, latestYear, type CatalogCar };
 
@@ -217,11 +218,18 @@ const key = (toy: string) => toy.replace(/\s+/g, "").toUpperCase();
 const isCase = (v: string | null | undefined): v is string => !!v && /^[A-Z]$/.test(v);
 
 async function get(url: string | URL, accept: "json" | "text") {
-  const res = await fetch(url, {
-    headers: { "User-Agent": "HotWheelsGarage/1.0 (personal collection app)" },
-    next: { revalidate: 60 * 60 * 24 }, // these lists change slowly; refresh once a day
-    signal: AbortSignal.timeout(15_000),
-  });
+  let res: Response;
+  for (let attempt = 0; ; attempt++) {
+    res = await fetch(url, {
+      headers: { "User-Agent": "HotWheelsGarage/1.0 (personal collection app)" },
+      next: { revalidate: 60 * 60 * 24 }, // these lists change slowly; refresh once a day
+      signal: AbortSignal.timeout(15_000),
+    });
+    // Too many requests: wait as asked (at most a few seconds) and try again, twice
+    if (res.status !== 429 || attempt === 2) break;
+    const wait = Math.min(Number(res.headers.get("retry-after")) || 1 + attempt * 2, 5);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+  }
   if (!res.ok) throw new Error(`${new URL(url).host} responded ${res.status}`);
   return accept === "json" ? res.json() : res.text();
 }
@@ -332,17 +340,19 @@ export async function availableYears(line: CatalogLine): Promise<number[]> {
 }
 
 // One year of a non-mainline line: the first of its page titles that exists
-export async function fetchLineYear(line: CatalogLine, year: number): Promise<CatalogCar[]> {
-  if (line.id === "mainline") return fetchYear(year);
-  if (line.index) return fillModelPhotos(await fetchSubSeriesYear(line, year));
+// photos: false skips looking up the casting photo for cars that have none (faster, for matching)
+export async function fetchLineYear(line: CatalogLine, year: number, photos = true): Promise<CatalogCar[]> {
+  const fill = (cars: CatalogCar[]) => (photos ? fillModelPhotos(cars) : cars);
+  if (line.id === "mainline") return fetchYear(year, photos);
+  if (line.index) return fill(await fetchSubSeriesYear(line, year));
   for (const page of line.pages) {
     const html = await wikiPage(page.replace("{y}", String(year)));
-    if (html) return fillModelPhotos(parseYearPage(html, year, line));
+    if (html) return fill(parseYearPage(html, year, line));
   }
   return [];
 }
 
-export async function fetchYear(year: number): Promise<CatalogCar[]> {
+export async function fetchYear(year: number, photos = true): Promise<CatalogCar[]> {
   // Case letters are a bonus: if either source fails, the cars still load
   const [html, ...caseMaps] = await Promise.all([
     wikiPage(`List of ${year} Hot Wheels`),
@@ -355,7 +365,7 @@ export async function fetchYear(year: number): Promise<CatalogCar[]> {
     const toy = car.toyNumber && key(car.toyNumber);
     car.caseLetter = (toy && caseMaps.map((m) => m.get(toy)).find(Boolean)) || null;
   }
-  return sortCars(await fillModelPhotos(cars));
+  return sortCars(photos ? await fillModelPhotos(cars) : cars);
 }
 
 // A loose photo for a car typed in by hand: the main photo of the best-matching wiki page
@@ -479,21 +489,8 @@ export function toToyNumber(raw: string) {
 
 // Find the release(s) with this toy number in any year or line: the wiki search says which list pages
 // mention it, and those lists (already cached for the catalog) give the full car.
-export async function findByToyNumber(code: string): Promise<CatalogCar[]> {
-  const url = new URL(`${WIKI}/api.php`);
-  url.search = new URLSearchParams({
-    action: "query",
-    list: "search",
-    srsearch: code,
-    srwhat: "text",
-    srlimit: "10",
-    format: "json",
-    formatversion: "2",
-  }).toString();
-  const data = (await get(url, "json")) as { query?: { search?: { title: string }[] } };
-  const titles = data.query?.search?.map((r) => r.title) ?? [];
-
-  // Which catalog list each search hit is: [line, year]
+// Which catalog list each wiki search hit is: [line, year]
+function listsForTitles(titles: string[]): [CatalogLine, number][] {
   const silver = (LINES as readonly CatalogLine[]).find((l) => l.index);
   const lists: [CatalogLine, number][] = [];
   for (const title of titles) {
@@ -514,6 +511,59 @@ export async function findByToyNumber(code: string): Promise<CatalogCar[]> {
       for (let year = Number(series[2]); year <= latestYear(); year++) lists.push([silver, year]);
     }
   }
+
+  return lists;
+}
+
+async function wikiSearch(query: string, limit = 10): Promise<string[]> {
+  const url = new URL(`${WIKI}/api.php`);
+  url.search = new URLSearchParams({
+    action: "query",
+    list: "search",
+    srsearch: query,
+    srwhat: "text",
+    srlimit: String(limit),
+    format: "json",
+    formatversion: "2",
+  }).toString();
+  const data = (await get(url, "json")) as { query?: { search?: { title: string }[] } };
+  return data.query?.search?.map((r) => r.title) ?? [];
+}
+
+// Run tasks a few at a time (the wiki rate-limits bursts)
+async function inBatches<T, R>(items: T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += size) out.push(...(await Promise.all(items.slice(i, i + size).map(run))));
+  return out;
+}
+
+// Cars matching the text read off the FRONT of a card (name under the blister, series, "18/20").
+// Looks through every line for the last few years, plus any older list the wiki search points to.
+export async function findByCardText(text: string): Promise<CatalogCar[]> {
+  const card = readCardText(text);
+  const lists: [CatalogLine, number][] = [];
+  for (let year = latestYear(); year >= latestYear() - 3; year--)
+    for (const line of LINES as readonly CatalogLine[]) if (year >= line.since) lists.push([line, year]);
+
+  // The clearest lines of text (real words, not logo noise) as wiki searches, for older cards
+  const phrases = text
+    .split("\n")
+    .map((l) => l.replace(/[^A-Za-z0-9&' ]+/g, " ").replace(/\s+/g, " ").trim())
+    .filter((l) => (l.match(/[A-Za-z]{3,}/g) ?? []).length >= 2)
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 3);
+  const searched = await Promise.all(phrases.map((p) => wikiSearch(p, 5).catch(() => [])));
+  lists.push(...listsForTitles(searched.flat()).slice(0, 6));
+
+  const seen = new Set<string>();
+  const unique = lists.filter(([l, y]) => !seen.has(`${l.id}:${y}`) && seen.add(`${l.id}:${y}`));
+  const cars = (await inBatches(unique, 4, ([l, y]) => fetchLineYear(l, y, false).catch(() => []))).flat();
+  return fillModelPhotos(matchCard(card, cars));
+}
+
+export async function findByToyNumber(code: string): Promise<CatalogCar[]> {
+  const titles = await wikiSearch(code);
+  const lists = listsForTitles(titles);
 
   const want = key(code);
   const tried = new Set<string>();

@@ -161,7 +161,8 @@ type Lookup =
   | { status: "idle" }
   | { status: "reading"; progress: number }
   | { status: "looking"; code: string }
-  | { status: "found"; code: string; cars: CatalogCar[] }
+  | { status: "matching" }
+  | { status: "found"; title: string; cars: CatalogCar[] }
   | { status: "none"; codes: string[] }
   | { status: "error"; message: string };
 
@@ -169,6 +170,19 @@ type Lookup =
 async function lookUpToyNumber(code: string): Promise<CatalogCar[]> {
   const res = await fetch(`/api/catalog/toy?code=${encodeURIComponent(code)}&v=${CATALOG_VERSION}`);
   const body = (await res.json()) as { cars?: CatalogCar[]; error?: string };
+  if (!res.ok || !body.cars) throw new Error(body.error ?? "Couldn't look that up.");
+  return body.cars;
+}
+
+// Ask the server which cars match the text on the front of a card (name, series, "3/10")
+async function matchCardText(text: string): Promise<CatalogCar[]> {
+  const res = await fetch("/api/catalog/card", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  const body = (await res.json()) as { cars?: CatalogCar[]; error?: string };
+  if (res.status === 400) return [];
   if (!res.ok || !body.cars) throw new Error(body.error ?? "Couldn't look that up.");
   return body.cars;
 }
@@ -258,22 +272,35 @@ export function CatalogPicker({
   const [lookup, setLookup] = useState<Lookup>({ status: "idle" });
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Toy numbers first (back of the card); returns whether one matched
   async function findCodes(codes: string[]) {
     for (const code of codes) {
       setLookup({ status: "looking", code });
       const cars = await lookUpToyNumber(code);
-      if (cars.length) return setLookup({ status: "found", code, cars });
+      if (cars.length) {
+        setLookup({ status: "found", title: `Found ${code}`, cars });
+        return true;
+      }
     }
     setLookup({ status: "none", codes });
+    return false;
   }
 
   async function scan(file: File | undefined) {
     if (!file) return;
     try {
       setLookup({ status: "reading", progress: 0 });
-      const { readToyNumbers } = await import("@/lib/toy-scan");
-      const codes = await readToyNumbers(file, (progress) => setLookup({ status: "reading", progress }));
-      await findCodes(codes);
+      const { readCard } = await import("@/lib/toy-scan");
+      const { text, codes } = await readCard(file, (progress) => setLookup({ status: "reading", progress }));
+      if (await findCodes(codes)) return;
+      // No toy number: probably the front. Match the car's name, series and number instead.
+      setLookup({ status: "matching" });
+      const cars = await matchCardText(text);
+      setLookup(
+        cars.length
+          ? { status: "found", title: cars.length === 1 ? "Found it" : "Is it one of these?", cars }
+          : { status: "none", codes },
+      );
     } catch (e) {
       console.error("toy scan:", e);
       setLookup({ status: "error", message: e instanceof Error && e.message ? e.message : "Couldn't read that photo." });
@@ -429,12 +456,12 @@ export function CatalogPicker({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            disabled={lookup.status === "reading" || lookup.status === "looking"}
-            title="Scan the toy number on the back of the card"
+            disabled={lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching"}
+            title="Scan a card: the front, or the toy number on the back"
             className="icon-btn absolute right-1 top-1/2 -translate-y-1/2 hover:text-accent disabled:opacity-50"
           >
             <CameraIcon width={18} height={18} />
-            <span className="sr-only">Scan toy number from a photo</span>
+            <span className="sr-only">Scan a card from a photo</span>
           </button>
           {/* capture: phones open the back camera straight away; computers pick a photo */}
           <input
@@ -563,7 +590,7 @@ export function CatalogPicker({
   );
 }
 
-// Result of scanning or typing a toy number: progress, the car(s) found, or what to try next
+// Result of scanning a card or typing a toy number: progress, the car(s) found, or what to try next
 function ToyLookup({
   lookup,
   onClose,
@@ -580,7 +607,7 @@ function ToyLookup({
   onAdded: (car: CatalogCar) => void;
 }) {
   if (lookup.status === "idle") return null;
-  const busy = lookup.status === "reading" || lookup.status === "looking";
+  const busy = lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching";
 
   return (
     <div className="anim-rise mt-3 rounded-xl border border-accent/40 bg-accent-soft/40 p-3" role="status" aria-live="polite">
@@ -589,13 +616,12 @@ function ToyLookup({
           {busy && (
             <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
           )}
-          {lookup.status === "reading" && `Reading the code… ${Math.round(lookup.progress * 100)}%`}
+          {lookup.status === "reading" && `Reading the card… ${Math.round(lookup.progress * 100)}%`}
           {lookup.status === "looking" && `Looking up ${lookup.code}…`}
-          {lookup.status === "found" && `Found ${lookup.code}`}
+          {lookup.status === "matching" && "Matching the card…"}
+          {lookup.status === "found" && lookup.title}
           {lookup.status === "none" &&
-            (lookup.codes.length
-              ? `No car found for ${lookup.codes.join(", ")}`
-              : "Couldn't spot a toy number in that photo")}
+            (lookup.codes.length ? `No car found for ${lookup.codes.join(", ")}` : "Couldn't find the car on that card")}
           {lookup.status === "error" && <span className="text-danger">{lookup.message}</span>}
         </p>
         {!busy && (
@@ -623,7 +649,8 @@ function ToyLookup({
 
       {(lookup.status === "none" || lookup.status === "error") && (
         <p className="mt-1 text-sm text-muted">
-          Get close to the small code by the hook (like <strong>HRW33</strong>-4B10), keep it sharp and well lit,{" "}
+          Fill the photo with the card so the car&apos;s name under the blister is sharp and well lit, or snap the
+          small code by the hook on the back (like <strong>HRW33</strong>-4B10),{" "}
           <button type="button" onClick={onRetry} className="font-medium text-accent underline underline-offset-2">
             then try again
           </button>

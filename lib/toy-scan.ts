@@ -1,12 +1,14 @@
-// Read the toy number (like "HRW33" from "HRW33-4B10") off a photo of a card's back, on the device.
+// Read the text off a photo of a card, on the device: the toy number on the back (like "HRW33" from
+// "HRW33-4B10"), or the car's name, series and "3/10" on the front.
 // Text recognition is Tesseract.js, loaded only when someone scans; the photo never leaves the phone.
 
-const MAX_SIDE = 1600;
+const SIDE = 2000;
 
-// Grey, high-contrast copy of the photo, at most MAX_SIDE px: faster and easier to read
+// Grey, high-contrast copy of the photo, about SIDE px on its long side (small photos are
+// enlarged up to 2x: card text is tiny): easier to read
 async function prepare(file: File) {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(2, SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
@@ -38,13 +40,15 @@ export function toyNumbersIn(text: string): string[] {
     const code =
       [...raw.slice(0, 3)].map((ch) => AS_LETTER[ch] ?? ch).join("") + [...raw.slice(3)].map((ch) => AS_DIGIT[ch] ?? ch).join("");
     if (!/^[A-Z]{3}\d{2}$/.test(code)) continue;
+    // The start of a longer word only counts as read, not "fixed": "PERSONNALISÉ" is not PER50
+    if (base === 1 && raw !== code) continue;
     const score = base + (raw === code ? 2 : 0);
     scored.set(code, Math.max(scored.get(code) ?? 0, score));
   }
   return [...scored].sort((a, b) => b[1] - a[1]).map(([code]) => code).slice(0, 4);
 }
 
-export async function readToyNumbers(file: File, onProgress?: (p: number) => void): Promise<string[]> {
+export async function readCard(file: File, onProgress?: (p: number) => void): Promise<{ text: string; codes: string[] }> {
   const [{ createWorker, PSM }, image] = await Promise.all([import("tesseract.js"), prepare(file)]);
   const worker = await createWorker("eng", undefined, {
     logger: (m) => {
@@ -52,12 +56,10 @@ export async function readToyNumbers(file: File, onProgress?: (p: number) => voi
     },
   });
   try {
-    await worker.setParameters({
-      tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-",
-      tessedit_pageseg_mode: PSM.SPARSE_TEXT, // the code is a small label somewhere on a busy card
-    });
+    // the text is small labels scattered over a busy card
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
     const { data } = await worker.recognize(image);
-    return toyNumbersIn(data.text);
+    return { text: data.text, codes: toyNumbersIn(data.text) };
   } finally {
     await worker.terminate();
   }
