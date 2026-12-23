@@ -54,7 +54,10 @@ export function Logo({ href }: { href?: string }) {
 }
 
 // Google photo, or the first letter of the name when there is none
-export function Avatar({ user, size = 32 }: { user: NavUser | null; size?: number }) {
+// Anyone's avatar: their car avatar, else their Google photo, else their initial
+export type AvatarUser = Pick<NavUser, "avatar" | "avatarUrl" | "username"> & { name?: string | null };
+
+export function Avatar({ user, size = 32 }: { user: AvatarUser | null; size?: number }) {
   const style = { width: size, height: size };
   if (user?.avatar && parseAvatar(user.avatar)) return <CarAvatar value={user.avatar} size={size} />;
   if (user?.avatarUrl) {

@@ -26,6 +26,8 @@ export default function PrivacyPage() {
         <li>
           <strong className="text-fg">Your username and avatar</strong>: the @username and car avatar you pick. These are
           how other collectors will find and recognise you, so treat them as public. Your email is never shown to anyone else.
+          Your friends also see your name from Google. People can only find you by typing your exact username: there&apos;s
+          no list or search of users.
         </li>
         <li>
           <strong className="text-fg">Basic technical logs</strong> kept by our hosting provider (such as IP address and the
@@ -37,7 +39,7 @@ export default function PrivacyPage() {
       <H2>How we use it</H2>
       <p>
         Only to run the app for you: to sign you in, save and show your collection, and keep the service secure. Your
-        collection is private: other users can&apos;t see your cars, wishlist or settings. This is enforced by the
+        collection is private: other users, including friends, can&apos;t see your cars, wishlist or settings. This is enforced by the
         database itself, not only by the app.
       </p>
 

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AddFab, Navbar, NavbarSkeleton } from "@/components/navbar";
 import { getNavUser } from "@/lib/user";
+import { getFriendRequestCount } from "@/lib/friends";
 import { EnterReveal } from "@/components/portal";
 import { SiteFooter } from "@/components/legal";
 
@@ -34,8 +35,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 }
 
 async function NavbarWithUser() {
-  const user = await getNavUser();
+  const [user, requests] = await Promise.all([getNavUser(), getFriendRequestCount()]);
   // Everyone picks a username first
   if (user?.needsUsername) redirect("/welcome");
-  return <Navbar user={user} />;
+  return <Navbar user={user} requests={requests} />;
 }

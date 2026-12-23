@@ -15,8 +15,20 @@ const links = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/collection", label: "Collection" },
   { href: "/wishlist", label: "Wishlist" },
+  { href: "/friends", label: "Friends" },
   { href: "/news", label: "News" },
 ];
+
+// Small count on the Friends link when requests are waiting
+function RequestBadge({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold leading-5 text-accent-fg">
+      {count > 9 ? "9+" : count}
+      <span className="sr-only"> friend {count === 1 ? "request" : "requests"}</span>
+    </span>
+  );
+}
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
@@ -46,7 +58,7 @@ function useDismiss(open: boolean, close: () => void) {
   return [ref, buttonRef] as const;
 }
 
-export function Navbar({ user }: { user: NavUser | null }) {
+export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?: number }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
@@ -79,6 +91,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
                   }`}
                 >
                   {l.label}
+                  {l.href === "/friends" && <RequestBadge count={requests} />}
                 </Link>
               </li>
             ))}
@@ -155,6 +168,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
                   }`}
                 >
                   {l.label}
+                  {l.href === "/friends" && <RequestBadge count={requests} />}
                 </Link>
               </li>
             ))}
