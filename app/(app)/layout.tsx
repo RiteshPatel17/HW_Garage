@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { AddFab, Navbar, NavbarSkeleton } from "@/components/navbar";
 import { getNavUser } from "@/lib/user";
 import { EnterReveal } from "@/components/portal";
@@ -33,5 +34,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 }
 
 async function NavbarWithUser() {
-  return <Navbar user={await getNavUser()} />;
+  const user = await getNavUser();
+  // Everyone picks a username first
+  if (user?.needsUsername) redirect("/welcome");
+  return <Navbar user={user} />;
 }

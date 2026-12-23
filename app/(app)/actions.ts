@@ -7,6 +7,8 @@ import { CAR_TYPES, CONDITIONS, PRIORITIES, STATUSES, isCurrency, isUuid, toCase
 import { MAX_PRICE, isPrice, isPriceGroup, priceFor } from "@/lib/prices";
 import { getSettings } from "@/lib/currency";
 import { DELETE_CONFIRM } from "@/lib/site";
+import { normalizeUsername, usernameMessage, usernameProblem, type UsernameProblem } from "@/lib/username";
+import { isAvatar } from "@/lib/avatars";
 
 export type FormState =
   | {
@@ -252,6 +254,53 @@ export async function deleteWish(id: string) {
   const { supabase } = await requireUser();
   failed("deleteWish", (await supabase.from("wishlist").delete().eq("id", id)).error);
   revalidatePath("/wishlist");
+}
+
+// ---------- Username and avatar ----------
+
+// The database functions/columns from migrations/005_usernames.sql aren't there yet
+const NOT_SET_UP = "Usernames aren't set up in the database yet. Run supabase/migrations/005_usernames.sql in Supabase.";
+const missingSetup = (code?: string) => code === "PGRST202" || code === "42883" || code === "42703" || code === "PGRST204";
+
+// Is this username free for the signed-in user? Used while typing.
+export async function checkUsername(raw: string): Promise<{ name: string; ok: boolean; message?: string }> {
+  const name = normalizeUsername(raw);
+  const problem = usernameProblem(name);
+  if (problem) return { name, ok: false, message: usernameMessage(problem, name) };
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("username_available", { name });
+  if (error) {
+    failed("checkUsername", error);
+    return { name, ok: false, message: missingSetup(error.code) ? NOT_SET_UP : "Couldn't check that name. Try again." };
+  }
+  return data ? { name, ok: true } : { name, ok: false, message: usernameMessage("taken", name) };
+}
+
+export async function saveUsername(raw: string): Promise<{ ok: boolean; error?: string; name?: string }> {
+  const name = normalizeUsername(raw);
+  const problem = usernameProblem(name);
+  if (problem) return { ok: false, error: usernameMessage(problem, name) };
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("set_username", { name });
+  if (error) {
+    failed("saveUsername", error);
+    return { ok: false, error: missingSetup(error.code) ? NOT_SET_UP : "Couldn't save your username. Try again." };
+  }
+  if (data) return { ok: false, error: usernameMessage(data as UsernameProblem, name) };
+  revalidatePath("/", "layout");
+  return { ok: true, name };
+}
+
+// A car avatar ("coupe.orange"), or null to use the Google photo
+export async function saveAvatar(value: string | null): Promise<{ ok: boolean; error?: string }> {
+  if (value !== null && !isAvatar(value)) return { ok: false, error: "Pick an avatar from the list." };
+  const { supabase, userId } = await requireUser();
+  const { data, error } = await supabase.from("profiles").update({ avatar: value }).eq("id", userId).select("id");
+  failed("saveAvatar", error);
+  if (error) return { ok: false, error: missingSetup(error.code) ? NOT_SET_UP : "Couldn't save your avatar. Try again." };
+  if (!data?.length) return { ok: false, error: "Couldn't save your avatar. Try again." };
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 // ---------- Settings ----------

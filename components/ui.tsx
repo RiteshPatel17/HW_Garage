@@ -3,8 +3,18 @@ import Link from "next/link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { BackIcon, CarSilhouette, ExternalIcon, LogoutIcon } from "./icons";
 import { CAR_TYPES, STATUS_LABEL, TYPE_LABEL, type CarType, type Status } from "@/lib/cars";
+import { parseAvatar } from "@/lib/avatars";
+import { CarAvatar } from "./car-avatar";
 
-export type NavUser = { name: string; email: string; avatarUrl: string | null };
+export type NavUser = {
+  name: string;
+  email: string; // only ever shown to the user themself
+  avatarUrl: string | null; // Google photo
+  username: string | null;
+  avatar: string | null; // car avatar, "coupe.orange"
+  usernameChangedAt: string | null;
+  needsUsername: boolean; // signed in but hasn't picked a username yet
+};
 
 // J-Hook mark: a blister card on its peg hole, with an empty car-shaped bubble (the car you're still hunting).
 // One path, holes cut out, so the page background shows through in light and dark mode.
@@ -46,13 +56,14 @@ export function Logo({ href }: { href?: string }) {
 // Google photo, or the first letter of the name when there is none
 export function Avatar({ user, size = 32 }: { user: NavUser | null; size?: number }) {
   const style = { width: size, height: size };
+  if (user?.avatar && parseAvatar(user.avatar)) return <CarAvatar value={user.avatar} size={size} />;
   if (user?.avatarUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- Google avatar URL
       <img src={user.avatarUrl} alt="" width={size} height={size} referrerPolicy="no-referrer" className="shrink-0 rounded-full" style={style} />
     );
   }
-  const initial = (user?.name || user?.email || "?").charAt(0).toUpperCase();
+  const initial = (user?.name || user?.username || "?").charAt(0).toUpperCase();
   return (
     <span
       className="flex shrink-0 items-center justify-center rounded-full bg-raised font-medium text-muted"

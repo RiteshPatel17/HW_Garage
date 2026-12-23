@@ -109,7 +109,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
               {userOpen && (
                 <div id="account-menu" className="card anim-pop-in absolute right-0 mt-2 w-60 p-1.5 shadow-xl">
                   <div className="px-3 py-2.5">
-                    <p className="truncate text-sm font-medium">{user?.name}</p>
+                    <p className="truncate text-sm font-medium">{user?.username ? `@${user.username}` : user?.name}</p>
                     <p className="truncate text-xs text-subtle">{user?.email}</p>
                   </div>
                   <div className="my-1 h-px bg-line" />
@@ -162,7 +162,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
           <div className="mt-2 flex items-center gap-3 border-t border-line px-3 pt-4">
             <Avatar user={user} size={36} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{user?.name}</p>
+              <p className="truncate text-sm font-medium">{user?.username ? `@${user.username}` : user?.name}</p>
               <p className="truncate text-xs text-subtle">{user?.email}</p>
             </div>
             <SignOutButton icon={false} />

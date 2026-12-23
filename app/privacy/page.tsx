@@ -24,6 +24,10 @@ export default function PrivacyPage() {
           settings (currency and default prices).
         </li>
         <li>
+          <strong className="text-fg">Your username and avatar</strong>: the @username and car avatar you pick. These are
+          how other collectors will find and recognise you, so treat them as public. Your email is never shown to anyone else.
+        </li>
+        <li>
           <strong className="text-fg">Basic technical logs</strong> kept by our hosting provider (such as IP address and the
           page requested) to run the service and stop abuse.
         </li>

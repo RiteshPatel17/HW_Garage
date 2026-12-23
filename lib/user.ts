@@ -7,15 +7,34 @@ export const getNavUser = cache(async (): Promise<NavUser | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
-  const { data: profile } = await supabase
+  const meta = data.user.user_metadata ?? {};
+  type Profile = {
+    display_name: string | null;
+    avatar_url: string | null;
+    username?: string | null;
+    avatar?: string | null;
+    username_changed_at?: string | null;
+  };
+  const full = await supabase
     .from("profiles")
-    .select("display_name, avatar_url")
+    .select("display_name, avatar_url, username, avatar, username_changed_at")
     .eq("id", data.user.id)
     .maybeSingle();
-  const meta = data.user.user_metadata ?? {};
+  // Usernames not set up in the database yet (migration 005): carry on without them
+  const ready = !full.error;
+  const profile: Profile | null = ready
+    ? full.data
+    : (await supabase.from("profiles").select("display_name, avatar_url").eq("id", data.user.id).maybeSingle()).data;
+  const email = data.user.email ?? "";
+  // Never show the email as a name: other users will see names
+  const named = (v: unknown) => (typeof v === "string" && v && v !== email ? v : null);
   return {
-    name: profile?.display_name ?? meta.full_name ?? meta.name ?? data.user.email ?? "",
-    email: data.user.email ?? "",
+    name: named(profile?.display_name) ?? named(meta.full_name) ?? named(meta.name) ?? "",
+    email,
     avatarUrl: profile?.avatar_url ?? meta.avatar_url ?? null,
+    username: profile?.username ?? null,
+    avatar: profile?.avatar ?? null,
+    usernameChangedAt: profile?.username_changed_at ?? null,
+    needsUsername: ready && !profile?.username,
   };
 });

@@ -121,7 +121,7 @@ begin
   insert into public.profiles (id, display_name, avatar_url)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', new.email),
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'),
     new.raw_user_meta_data ->> 'avatar_url'
   )
   on conflict (id) do nothing;
@@ -138,7 +138,7 @@ create trigger on_auth_user_created
 insert into public.profiles (id, display_name, avatar_url)
 select
   u.id,
-  coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', u.email),
+  coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'),
   u.raw_user_meta_data ->> 'avatar_url'
 from auth.users u
 on conflict (id) do nothing;
@@ -229,3 +229,4 @@ create policy "car_photos_delete_own" on storage.objects
 
 -- Account deletion, own-folder listing and upload limits: see migrations/003_account_deletion.sql
 -- Case letter on cars: see migrations/004_case_letter.sql
+-- Usernames, car avatars and which profile columns users may change: see migrations/005_usernames.sql
