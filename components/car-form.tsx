@@ -20,7 +20,7 @@ import { priceFor, type DefaultPrices } from "@/lib/prices";
 
 // Collapsible card: tap the header to open or close it; while closed it shows a one-line summary.
 // Fields inside a closed section are still submitted with the form.
-function Section({
+export function Section({
   title,
   summary,
   open,

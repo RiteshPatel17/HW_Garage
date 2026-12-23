@@ -39,6 +39,7 @@ async function EditCar({ params }: { params: PageProps<"/cars/[id]">["params"] }
           </div>
         }
       />
+      <CarForm car={car} currency={currency} />
       <PriceTracker
         carId={car.id}
         values={values}
@@ -48,7 +49,6 @@ async function EditCar({ params }: { params: PageProps<"/cars/[id]">["params"] }
         soldUrl={ebaySearchUrl(car, currency, true)}
         listedUrl={ebaySearchUrl(car, currency)}
       />
-      <CarForm car={car} currency={currency} />
     </>
   );
 }
