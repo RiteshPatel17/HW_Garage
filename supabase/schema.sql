@@ -231,3 +231,4 @@ create policy "car_photos_delete_own" on storage.objects
 -- Case letter on cars: see migrations/004_case_letter.sql
 -- Usernames, car avatars and which profile columns users may change: see migrations/005_usernames.sql
 -- Friends: see migrations/006_friends.sql. Sharing with friends: see migrations/007_friend_garage.sql
+-- What a car is worth over time (car_values): see migrations/008_car_values.sql

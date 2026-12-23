@@ -104,3 +104,8 @@ export function ownedCount(counts: OwnedCounts, car: OwnedCar) {
   const toy = toyKey(car);
   return (toy && counts[toy]) || counts[nameKey(car)] || 0;
 }
+
+// Wishlist items by car. They have no toy number, so series and type tell releases apart (STH or regular). Value: the item's id.
+export type WishIds = Record<string, string>;
+export const wishKey = (w: { name: string; year: number | null; series: string | null; type: CarType }) =>
+  [w.name, w.year ?? "", w.series ?? "", w.type].join("|").trim().toLowerCase();

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { CAR_TYPES, STATUSES, isUuid, toCaseLetter, type Car, type WishlistItem } from "@/lib/cars";
 import { FIRST_YEAR, caseLettersFor, latestYear } from "@/lib/catalog";
-import { ownedKey, type OwnedCounts } from "@/lib/catalog-lines";
+import { ownedKey, wishKey, type OwnedCounts, type WishIds } from "@/lib/catalog-lines";
 
 export type CarFilters = { q?: string; status?: string; type?: string; year?: string; case?: string };
 
@@ -55,6 +55,29 @@ export async function getWishlist() {
   return (data ?? []) as WishlistItem[];
 }
 
+// Cars still being hunted, for the hearts in the car search
+export async function getWishIds(): Promise<WishIds> {
+  return Object.fromEntries((await getWishlist()).filter((w) => !w.found).map((w) => [wishKey(w), w.id]));
+}
+
+export type CarValue = { value: number; noted_on: string };
+
+// What the owner thought a car was worth over time, newest first. null = migration 008 not run
+export async function getCarValues(carId: string): Promise<CarValue[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("car_values")
+    .select("value, noted_on")
+    .eq("car_id", carId)
+    .order("noted_on", { ascending: false })
+    .limit(100);
+  if (error) {
+    console.error("getCarValues:", error.message);
+    return error.code === "PGRST205" || error.code === "42P01" ? null : [];
+  }
+  return data.map((v) => ({ value: Number(v.value), noted_on: v.noted_on }));
+}
+
 export type CarFacets = { years: number[]; cases: string[] };
 
 // The years and cases the user's own cars have, for the collection's filter menus
@@ -76,8 +99,8 @@ const MAINLINE_TYPES = ["mainline", "treasure_hunt", "super_treasure_hunt"];
 
 // Fill in case letters for mainline cars saved before cases were remembered, from the wiki catalog.
 // Best effort and runs after the page is sent; a few years per visit so it stays light.
-export async function fillMissingCaseLetters() {
-  const supabase = await createClient();
+// Takes the client because cookies can't be read any more once the page is sent.
+export async function fillMissingCaseLetters(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { data, error } = await supabase
     .from("cars")
     .select("id, name, year, toy_number")

@@ -60,6 +60,13 @@ export default function PrivacyPage() {
         card, not of people or anything private.
       </p>
 
+      <H2>eBay prices</H2>
+      <p>
+        When you check eBay prices for a car, our server sends eBay only the car&apos;s name, year and toy number, never
+        who you are. We don&apos;t save eBay&apos;s listings. Links to eBay open eBay&apos;s own site, where its privacy
+        policy applies. The value you save for a car is private and never shown to friends.
+      </p>
+
       <H2>Cookies and local storage</H2>
       <p>We only use what the app needs to work. There are no advertising or analytics cookies, so there&apos;s no cookie banner.</p>
       <ul className="list-disc space-y-1.5 pl-5">

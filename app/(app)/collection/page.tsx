@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { after } from "next/server";
 import { fillMissingCaseLetters, getCarFacets, getCars } from "@/lib/data";
+import { createClient } from "@/lib/supabase/server";
 import { FilterBar } from "@/components/filter-bar";
 import { CarGrid, CarRows } from "@/components/car-list";
 import { getCurrency } from "@/lib/currency";
@@ -24,9 +25,9 @@ export default function CollectionPage({ searchParams }: { searchParams: Params 
 }
 
 async function Filters() {
-  const facets = await getCarFacets();
+  const [facets, supabase] = await Promise.all([getCarFacets(), createClient()]);
   // Older mainline cars learn their case letter from the catalog, after this page is sent
-  after(() => fillMissingCaseLetters().catch((e) => console.error("fillMissingCaseLetters:", e)));
+  after(() => fillMissingCaseLetters(supabase).catch((e) => console.error("fillMissingCaseLetters:", e)));
   return <FilterBar facets={facets} />;
 }
 

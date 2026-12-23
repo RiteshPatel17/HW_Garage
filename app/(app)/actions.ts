@@ -247,6 +247,36 @@ export async function addWish(_prev: FormState, f: FormData): Promise<FormState>
   return { ok: true };
 }
 
+export type QuickWishResult = { ok: true; id: string } | { ok: false; error: string };
+
+// The heart in the car search: put a catalog car on the wishlist (once)
+export async function quickAddWish(input: Record<string, unknown>): Promise<QuickWishResult> {
+  const { supabase } = await requireUser();
+  const f = new FormData();
+  for (const k of ["name", "series", "year", "type"]) {
+    const v = input?.[k];
+    if (typeof v === "string" || typeof v === "number") f.set(k, String(v));
+  }
+  const wish = {
+    name: text(f, "name"),
+    series: text(f, "series"),
+    year: num(f, "year", 1968, 2100),
+    type: oneOf(CAR_TYPES, text(f, "type"), "mainline"),
+  };
+  if (!wish.name) return { ok: false, error: "This car has no name." };
+
+  let match = supabase.from("wishlist").select("id").eq("name", wish.name).eq("type", wish.type).eq("found", false);
+  match = wish.series ? match.eq("series", wish.series) : match.is("series", null);
+  match = wish.year ? match.eq("year", wish.year) : match.is("year", null);
+  const { data: existing } = await match.limit(1).maybeSingle();
+  if (existing) return { ok: true, id: existing.id };
+
+  const { data, error } = await supabase.from("wishlist").insert(wish).select("id").single();
+  if (failed("quickAddWish", error) || !data) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/", "layout");
+  return { ok: true, id: data.id };
+}
+
 export async function toggleWishFound(id: string, found: boolean) {
   if (!isUuid(id)) return;
   const { supabase } = await requireUser();
@@ -259,6 +289,24 @@ export async function deleteWish(id: string) {
   const { supabase } = await requireUser();
   failed("deleteWish", (await supabase.from("wishlist").delete().eq("id", id)).error);
   revalidatePath("/wishlist");
+}
+
+// ---------- What a car is worth ----------
+
+// One value per car per day: saving again the same day replaces it
+export async function saveCarValue(carId: string, value: number): Promise<{ ok: boolean; error?: string }> {
+  if (!isUuid(carId)) return { ok: false, error: GENERIC_ERROR };
+  if (!isPrice(value)) return { ok: false, error: `Value should be a number from 0 to ${MAX_PRICE.toLocaleString("en-US")}.` };
+  const { supabase } = await requireUser();
+  const { error } = await supabase
+    .from("car_values")
+    .upsert(
+      { car_id: carId, value: Math.round(value * 100) / 100, noted_on: new Date().toISOString().slice(0, 10) },
+      { onConflict: "car_id,noted_on" },
+    );
+  if (failed("saveCarValue", error)) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath(`/cars/${carId}`);
+  return { ok: true };
 }
 
 // ---------- Username and avatar ----------

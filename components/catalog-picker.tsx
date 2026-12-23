@@ -1,9 +1,9 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, ownedCount, ownedKey, type CatalogCar, type OwnedCounts } from "@/lib/catalog-lines";
-import { quickAddCar } from "@/app/(app)/actions";
-import { CameraIcon, CheckIcon, CloseIcon, PlusIcon, SearchIcon } from "./icons";
+import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, ownedCount, ownedKey, wishKey, type CatalogCar, type OwnedCounts, type WishIds } from "@/lib/catalog-lines";
+import { deleteWish, quickAddCar, quickAddWish } from "@/app/(app)/actions";
+import { CameraIcon, CheckIcon, CloseIcon, HeartIcon, PlusIcon, SearchIcon } from "./icons";
 import { CarImage, TypeBadge, WikiLink } from "./ui";
 import { CatalogResultsSkeleton } from "./skeletons";
 
@@ -94,6 +94,8 @@ function CatalogRow({
   meta,
   showCase,
   count,
+  wishId,
+  onWish,
   onPick,
   onAdded,
 }: {
@@ -101,18 +103,22 @@ function CatalogRow({
   meta: string;
   showCase: boolean;
   count: number;
+  wishId: string | null;
+  onWish: (id: string | null) => void;
   onPick: (car: CatalogCar) => void;
   onAdded: () => void;
 }) {
+  // For cars you don't have yet (or already wished for, so it can be taken off again)
+  const heart = count === 0 || wishId !== null;
   return (
-    <li className="flex items-center gap-1">
+    <li className="flex items-center sm:gap-1">
       <button
         type="button"
         onClick={() => onPick(c)}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-raised focus-visible:bg-raised"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-2 pl-1.5 text-left sm:p-2 transition-colors hover:bg-raised focus-visible:bg-raised"
       >
         <span className="relative shrink-0" title={c.photoSource === "model" ? "Photo of this model, colour may differ" : undefined}>
-          <CarImage src={c.thumb} alt="" className="h-12 w-20 rounded-lg" />
+          <CarImage src={c.thumb} alt="" className="h-12 w-16 rounded-lg sm:w-20" />
           {count > 0 && (
             <span
               key={count}
@@ -130,20 +136,30 @@ function CatalogRow({
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             {c.collectorNumber && (
-              <span className="shrink-0 text-xs font-medium tabular-nums text-subtle">#{c.collectorNumber}</span>
+              <span className="hidden shrink-0 text-xs font-medium tabular-nums text-subtle sm:inline">#{c.collectorNumber}</span>
             )}
-            <span className="truncate font-medium">{c.name}</span>
+            <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere] sm:block sm:truncate sm:text-base">{c.name}</span>
           </span>
           <span className="block truncate text-sm text-muted">
             {meta}
           </span>
+          {/* Phones: type and case go under the name, so the name keeps the width */}
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-subtle empty:hidden sm:hidden">
+            <TypeBadge type={c.type} />
+            {c.caseLetter && showCase && <span>Case {c.caseLetter}</span>}
+            {c.collectorNumber && <span className="tabular-nums">#{c.collectorNumber}</span>}
+          </span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
+        <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
           <TypeBadge type={c.type} />
           {c.caseLetter && showCase && <span className="text-xs font-medium text-subtle">Case {c.caseLetter}</span>}
         </span>
       </button>
-      <WikiLink name={c.name} href={c.wikiUrl} compact />
+      {/* Phones: the heart takes the wiki link's place, so the car's name keeps its room */}
+      <span className={heart ? "hidden sm:inline-flex" : "inline-flex"}>
+        <WikiLink name={c.name} href={c.wikiUrl} compact />
+      </span>
+      {heart && <WishButton car={c} wishId={wishId} onWish={onWish} />}
       <QuickAdd
         car={c}
         count={count}
@@ -272,16 +288,55 @@ function QuickAdd({ car, count, onAdded }: { car: CatalogCar; count: number; onA
   );
 }
 
+// Heart: put a car you don't have on the wishlist, or take it off again
+function WishButton({ car, wishId, onWish }: { car: CatalogCar; wishId: string | null; onWish: (id: string | null) => void }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState("");
+  const on = wishId !== null;
+  const label = error || (on ? `Remove ${car.name} from your wishlist` : `Add ${car.name} to your wishlist`);
+
+  function toggle() {
+    setError("");
+    start(async () => {
+      if (wishId) {
+        await deleteWish(wishId);
+        return onWish(null);
+      }
+      const r = await quickAddWish(catalogDefaults(car));
+      if (r.ok) onWish(r.id);
+      else setError(r.error);
+    });
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={pending}
+      aria-pressed={on}
+      title={label}
+      className={`icon-btn shrink-0 disabled:cursor-wait disabled:opacity-50 ${error ? "text-danger" : on ? "text-accent" : "hover:text-accent"}`}
+    >
+      <span key={String(on)} className={on ? "anim-pop inline-flex" : "inline-flex"}>
+        <HeartIcon width={18} height={18} fill={on ? "currentColor" : "none"} />
+      </span>
+      <span className="sr-only">{label}</span>
+    </button>
+  );
+}
+
 export function CatalogPicker({
   initialYear,
   initialQuery = "",
   onPick,
   owned = {},
+  wished = {},
 }: {
   initialYear?: number;
   initialQuery?: string;
   onPick: (car: CatalogCar) => void;
   owned?: OwnedCounts;
+  wished?: WishIds;
 }) {
   const [lineId, setLineId] = useState<string>("mainline");
   const [year, setYear] = useState(initialYear ?? defaultYear());
@@ -297,6 +352,13 @@ export function CatalogPicker({
   const [added, setAdded] = useState<Record<string, number>>({});
   const countOf = (c: CatalogCar) =>
     Math.max(ownedCount(owned, c), ownedCount(ownedAtStart, c) + (added[ownedKey(c)] ?? 0));
+  // Hearts changed here win over what the page loaded with (null = taken off)
+  const [wishes, setWishes] = useState<Record<string, string | null>>({});
+  const wishIdOf = (c: CatalogCar) => {
+    const k = wishKey(catalogDefaults(c));
+    return k in wishes ? wishes[k] : (wished[k] ?? null);
+  };
+  const setWish = (c: CatalogCar, id: string | null) => setWishes((w) => ({ ...w, [wishKey(catalogDefaults(c))]: id }));
   // Scan or type a toy number (the code by the J-hook, like HRW33) to find a car in any year
   const [lookup, setLookup] = useState<Lookup>({ status: "idle" });
   const fileRef = useRef<HTMLInputElement>(null);
@@ -521,6 +583,8 @@ export function CatalogPicker({
         onClose={() => setLookup({ status: "idle" })}
         onRetry={() => fileRef.current?.click()}
         countOf={countOf}
+        wishIdOf={wishIdOf}
+        onWish={setWish}
         onPick={onPick}
         onAdded={addOne}
       />
@@ -602,6 +666,8 @@ export function CatalogPicker({
                     .join(" · ")}
                   showCase={!activeCase}
                   count={countOf(c)}
+                  wishId={wishIdOf(c)}
+                  onWish={(id) => setWish(c, id)}
                   onPick={onPick}
                   onAdded={() => addOne(c)}
                 />
@@ -637,6 +703,8 @@ function ToyLookup({
   onClose,
   onRetry,
   countOf,
+  wishIdOf,
+  onWish,
   onPick,
   onAdded,
 }: {
@@ -644,6 +712,8 @@ function ToyLookup({
   onClose: () => void;
   onRetry: () => void;
   countOf: (c: CatalogCar) => number;
+  wishIdOf: (c: CatalogCar) => string | null;
+  onWish: (car: CatalogCar, id: string | null) => void;
   onPick: (car: CatalogCar) => void;
   onAdded: (car: CatalogCar) => void;
 }) {
@@ -687,6 +757,8 @@ function ToyLookup({
               meta={[c.line ?? "Mainline", c.year, c.series, c.seriesNumber, c.toyNumber].filter(Boolean).join(" · ")}
               showCase
               count={countOf(c)}
+              wishId={wishIdOf(c)}
+              onWish={(id) => onWish(c, id)}
               onPick={onPick}
               onAdded={() => onAdded(c)}
             />

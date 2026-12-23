@@ -21,7 +21,9 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 - 📸 **Photos**: from the wiki, from your camera, or found on the wiki by name.
 - 📦 **Inventory**: quantity, condition (carded, loose, damaged card), purchase price and notes.
 - 💰 **Selling**: mark cars for sale or sold, with asking and sold prices.
-- ❤️ **Wishlist**: cars you're hunting, with priorities.
+- ❤️ **Wishlist**: cars you're hunting, with priorities. Tap the heart on any car in the catalog to add it.
+- 📈 **What it's worth**: record a car's value over time, next to live eBay listings (optional keys) and eBay's sold prices.
+- 🤝 **Friends**: add collectors by username and see what they share: cars for trade or sale, and their wishlist.
 
 **Settings**
 - 💱 **Currency per user**: USD, CAD, INR, EUR, GBP and more.
@@ -62,6 +64,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
    - `supabase/schema.sql` (tables, security rules, photo storage)
    - `supabase/migrations/002_profile_currency.sql` (currency and default prices)
    - `supabase/migrations/003_account_deletion.sql` (delete account, photo upload limits)
+   - `supabase/migrations/004_case_letter.sql` to `008_car_values.sql`, in order (cases, usernames, friends, sharing, car values)
 
 4. **Turn on Google sign-in.** In Supabase → Authentication → Sign In / Providers → Google, add your Google OAuth client.
 

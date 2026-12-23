@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { catalogDefaults, type CatalogCar, type OwnedCounts } from "@/lib/catalog-lines";
+import { catalogDefaults, type CatalogCar, type OwnedCounts, type WishIds } from "@/lib/catalog-lines";
 import type { Currency } from "@/lib/cars";
 import type { DefaultPrices } from "@/lib/prices";
 import { CatalogPicker } from "./catalog-picker";
@@ -14,11 +14,13 @@ export function AddCar({
   currency,
   prices,
   owned,
+  wished,
 }: {
   defaults: CarDefaults;
   currency: Currency;
   prices: DefaultPrices;
   owned: OwnedCounts;
+  wished: WishIds;
 }) {
   const [picked, setPicked] = useState<CatalogCar | null>(null);
   const [browsing, setBrowsing] = useState(true);
@@ -35,7 +37,7 @@ export function AddCar({
   return (
     <div className="space-y-4">
       {browsing ? (
-        <CatalogPicker initialYear={defaults.year ?? undefined} initialQuery={defaults.name ?? ""} onPick={pick} owned={owned} />
+        <CatalogPicker initialYear={defaults.year ?? undefined} initialQuery={defaults.name ?? ""} onPick={pick} owned={owned} wished={wished} />
       ) : (
         picked && (
           <div className="card flex items-center gap-3 p-3 sm:p-4">
