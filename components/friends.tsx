@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { acceptFriendRequest, findUser, removeFriendship, sendFriendRequest } from "@/app/(app)/friends/actions";
 import type { Friend, FoundUser } from "@/lib/friends";
@@ -124,16 +125,29 @@ export function FriendRow({ friend }: { friend: Friend }) {
       if (!r.ok) setError(r.error ?? "Something went wrong.");
     });
   const remove = () => run(() => removeFriendship(friend.friendshipId));
+  const isFriend = friend.relation === "friend";
+  const note = isFriend ? "See their garage" : friend.relation === "incoming" ? "Wants to be friends" : "Waiting for them";
+  const who = (
+    <>
+      <Avatar user={friend} size={44} />
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate font-semibold ${isFriend ? "group-hover:text-accent" : ""}`}>@{friend.username}</span>
+        <span className={`block truncate text-sm ${error ? "text-danger" : "text-muted"}`}>
+          {error ?? [friend.name, note].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+    </>
+  );
 
   return (
     <li className={`flex items-center gap-3 py-3 transition-opacity ${busy ? "opacity-50" : ""}`}>
-      <Avatar user={friend} size={44} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">@{friend.username}</p>
-        <p className="truncate text-sm text-muted">
-          {error ?? friend.name ?? (friend.relation === "incoming" ? "Wants to be friends" : friend.relation === "sent" ? "Waiting for them" : "")}
-        </p>
-      </div>
+      {friend.relation === "friend" ? (
+        <Link href={`/friends/${friend.username}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl">
+          {who}
+        </Link>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-3">{who}</div>
+      )}
       <div className="flex shrink-0 gap-2">
         {friend.relation === "incoming" && (
           <>

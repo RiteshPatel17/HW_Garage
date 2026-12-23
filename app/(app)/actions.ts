@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/currency";
 import { DELETE_CONFIRM } from "@/lib/site";
 import { normalizeUsername, usernameMessage, usernameProblem, type UsernameProblem } from "@/lib/username";
 import { isAvatar } from "@/lib/avatars";
+import { SHARE_KEYS, type ShareKey } from "@/lib/sharing";
 
 export type FormState =
   | {
@@ -129,6 +130,10 @@ export async function saveCar(_prev: FormState, f: FormData): Promise<FormState>
   const { error } = await withCaseFallback(car, (row) =>
     id ? supabase.from("cars").update(row).eq("id", id) : supabase.from("cars").insert(row),
   );
+  // 23514 = the status check doesn't know "for_trade" yet (migration 007 not run)
+  if (error?.code === "23514" && car.status === "for_trade") {
+    return { error: "\"For trade\" isn't set up in the database yet. Run supabase/migrations/007_friend_garage.sql in Supabase.", values };
+  }
   if (failed("saveCar", error)) return { error: GENERIC_ERROR, values };
   revalidatePath("/", "layout");
   redirect("/collection");
@@ -316,6 +321,18 @@ export async function setCurrency(currency: string): Promise<{ ok: boolean; erro
   }
   if (error || !data?.length) return { ok: false, error: "Couldn't save your currency. Please try again." };
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// What friends may see on your garage page
+export async function setSharing(key: ShareKey, on: boolean): Promise<{ ok: boolean; error?: string }> {
+  if (!SHARE_KEYS.includes(key) || typeof on !== "boolean") return { ok: false, error: "That setting isn't valid." };
+  const { supabase, userId } = await requireUser();
+  const { data, error } = await supabase.from("profiles").update({ [key]: on }).eq("id", userId).select("id");
+  failed("setSharing", error);
+  if (error || !data?.length) return { ok: false, error: "Couldn't save that. Please try again." };
+  revalidatePath("/profile");
+  revalidatePath("/friends", "layout");
   return { ok: true };
 }
 

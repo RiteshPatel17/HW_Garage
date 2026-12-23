@@ -89,7 +89,7 @@ function Choice<T extends string>({
   return (
     <fieldset className="sm:col-span-2">
       <legend className="label">{label}</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-bg p-1">
+      <div className={`grid gap-1 rounded-xl border border-line bg-bg p-1 ${options.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
         {options.map((o) => (
           <label
             key={o}

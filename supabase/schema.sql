@@ -54,7 +54,7 @@ create table if not exists public.cars (
  
   -- selling / marketplace
   status          text not null default 'in_collection'
-                  check (status in ('in_collection', 'for_sale', 'sold')),
+                  check (status in ('in_collection', 'for_trade', 'for_sale', 'sold')),
   asking_price    numeric(10, 2) check (asking_price >= 0),
   sold_price      numeric(10, 2) check (sold_price >= 0),
   sold_at         timestamptz,
@@ -230,3 +230,4 @@ create policy "car_photos_delete_own" on storage.objects
 -- Account deletion, own-folder listing and upload limits: see migrations/003_account_deletion.sql
 -- Case letter on cars: see migrations/004_case_letter.sql
 -- Usernames, car avatars and which profile columns users may change: see migrations/005_usernames.sql
+-- Friends: see migrations/006_friends.sql. Sharing with friends: see migrations/007_friend_garage.sql

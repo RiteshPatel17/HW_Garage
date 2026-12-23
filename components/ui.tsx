@@ -127,6 +127,7 @@ export function TypeOptions() {
 
 const statusStyle: Record<Status, string> = {
   in_collection: "bg-raised text-muted",
+  for_trade: "bg-accent-soft text-accent",
   for_sale: "bg-info-soft text-info",
   sold: "bg-ok-soft text-ok",
 };

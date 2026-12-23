@@ -49,12 +49,13 @@ function Stats({ cars, currency }: { cars: Car[]; currency: Currency }) {
   const owned = cars.filter((c) => c.status !== "sold");
   const totalCars = owned.reduce((n, c) => n + c.quantity, 0);
   const forSale = cars.filter((c) => c.status === "for_sale").reduce((n, c) => n + c.quantity, 0);
+  const forTrade = cars.filter((c) => c.status === "for_trade").reduce((n, c) => n + c.quantity, 0);
   const spent = owned.reduce((n, c) => n + (Number(c.purchase_price) || 0) * c.quantity, 0);
   const earned = cars.reduce((n, c) => n + (c.status === "sold" ? Number(c.sold_price) || 0 : 0), 0);
 
   const stats: Stat[] = [
     { label: "Cars", value: totalCars.toLocaleString(), hint: `${owned.length} models`, href: "/collection" },
-    { label: "For sale", value: forSale.toLocaleString(), hint: "listed", href: "/collection?status=for_sale" },
+    { label: "For sale", value: forSale.toLocaleString(), hint: forTrade ? `${forTrade.toLocaleString()} more for trade` : "listed", href: "/collection?status=for_sale" },
     { label: "Spent", value: formatMoney(spent, currency), hint: "on owned cars", money: true },
     { label: "Sold", value: formatMoney(earned, currency), hint: "total sales", href: "/collection?status=sold", money: true },
   ];

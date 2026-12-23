@@ -4,6 +4,8 @@ import { ThemePicker } from "@/components/theme";
 import { Avatar, PageHeader, SignOutButton } from "@/components/ui";
 import { AccountSkeleton, Bar } from "@/components/skeletons";
 import { CurrencyPicker } from "@/components/currency-picker";
+import { SharingForm } from "@/components/sharing-form";
+import { getSharing } from "@/lib/sharing-data";
 import { DefaultPricesForm } from "@/components/default-prices-form";
 import { AccountData } from "@/components/account-data";
 import Link from "next/link";
@@ -19,6 +21,16 @@ export default function ProfilePage() {
         <Suspense fallback={<AccountSkeleton />}>
           <Account />
         </Suspense>
+
+        <section id="sharing" className="card scroll-mt-20 p-4 sm:p-6">
+          <h2 className="font-semibold">Share with friends</h2>
+          <p className="mt-1 text-sm text-muted">
+            Only people you&apos;ve accepted as friends. They never see what you paid, your notes or cars you&apos;ve sold.
+          </p>
+          <Suspense fallback={<Bar className="mt-4 h-40 w-full rounded-xl" />}>
+            <Sharing />
+          </Suspense>
+        </section>
 
         <section className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
@@ -52,7 +64,7 @@ export default function ProfilePage() {
         <section className="card p-4 sm:p-6">
           <h2 className="font-semibold">Your data</h2>
           <p className="mt-1 text-sm text-muted">
-            Only you can see your collection. Read how it&apos;s handled in the{" "}
+            Your collection is private unless you share it with friends. Read how it&apos;s handled in the{" "}
             <Link href="/privacy" className="text-accent underline underline-offset-4">
               Privacy Policy
             </Link>
@@ -109,6 +121,10 @@ async function Account() {
       )}
     </section>
   );
+}
+
+async function Sharing() {
+  return <SharingForm initial={await getSharing()} />;
 }
 
 async function Currency() {

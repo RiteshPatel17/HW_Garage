@@ -9,7 +9,7 @@ export const CAR_TYPES = [
   "other",
 ] as const;
 export const CONDITIONS = ["carded", "loose", "damaged_card"] as const;
-export const STATUSES = ["in_collection", "for_sale", "sold"] as const;
+export const STATUSES = ["in_collection", "for_trade", "for_sale", "sold"] as const;
 export const PRIORITIES = ["low", "medium", "high"] as const;
 
 export type CarType = (typeof CAR_TYPES)[number];
@@ -70,6 +70,7 @@ export const CONDITION_LABEL: Record<Condition, string> = {
 
 export const STATUS_LABEL: Record<Status, string> = {
   in_collection: "In collection",
+  for_trade: "For trade",
   for_sale: "For sale",
   sold: "Sold",
 };

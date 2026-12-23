@@ -39,8 +39,10 @@ export default function PrivacyPage() {
       <H2>How we use it</H2>
       <p>
         Only to run the app for you: to sign you in, save and show your collection, and keep the service secure. Your
-        collection is private: other users, including friends, can&apos;t see your cars, wishlist or settings. This is enforced by the
-        database itself, not only by the app.
+        collection and wishlist are private unless you turn on sharing in your Profile. Then only friends you&apos;ve accepted
+        can see what you chose: cars for trade or sale (with your asking price), your wishlist, or the cars in your
+        collection, including their photos. They never see what you paid, your notes or cars you&apos;ve sold. You can turn
+        sharing off at any time. This is enforced by the database itself, not only by the app.
       </p>
 
       <H2>Photos you upload</H2>

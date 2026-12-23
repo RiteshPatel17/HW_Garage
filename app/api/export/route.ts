@@ -12,7 +12,7 @@ export async function GET() {
   const [cars, wishlist, profile, settings] = await Promise.all([
     supabase.from("cars").select("*").eq("user_id", auth.user.id).order("created_at"),
     supabase.from("wishlist").select("*").eq("user_id", auth.user.id).order("created_at"),
-    supabase.from("profiles").select("display_name, avatar_url, created_at").eq("id", auth.user.id).maybeSingle(),
+    supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle(),
     getSettings(),
   ]);
   if (cars.error || wishlist.error) {
@@ -22,7 +22,13 @@ export async function GET() {
 
   const body = {
     exported_at: new Date().toISOString(),
-    account: { email: auth.user.email, name: profile.data?.display_name ?? null, joined: profile.data?.created_at ?? null },
+    account: {
+      email: auth.user.email,
+      name: profile.data?.display_name ?? null,
+      username: profile.data?.username ?? null,
+      avatar: profile.data?.avatar ?? null,
+      joined: profile.data?.created_at ?? null,
+    },
     settings,
     cars: cars.data,
     wishlist: wishlist.data,

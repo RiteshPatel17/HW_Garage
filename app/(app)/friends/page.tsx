@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/ui";
 import { Bar } from "@/components/skeletons";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Friends" };
 export default function FriendsPage() {
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Friends" subtitle="Add collectors by their username. Soon you'll trade and swap cars with them." />
+      <PageHeader title="Friends" subtitle="Add collectors by their username, then open their garage to see what they're trading and hunting for." />
       <div className="space-y-4">
         <section className="card p-4 sm:p-6">
           <h2 className="font-semibold">Add a friend</h2>
@@ -37,7 +38,12 @@ async function MyUsername() {
       <p className="text-sm text-muted">
         You&apos;re <strong className="text-fg">@{user.username}</strong>
       </p>
-      <ShareUsername username={user.username} />
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/friends/${user.username}`} className="btn btn-ghost h-10">
+          What friends see
+        </Link>
+        <ShareUsername username={user.username} />
+      </div>
     </div>
   );
 }
