@@ -16,16 +16,17 @@ const links = [
   { href: "/collection", label: "Collection" },
   { href: "/wishlist", label: "Wishlist" },
   { href: "/friends", label: "Friends" },
+  { href: "/trades", label: "Trades" },
   { href: "/news", label: "News" },
 ];
 
-// Small count on the Friends link when requests are waiting
-function RequestBadge({ count }: { count: number }) {
+// Small count on a link when something is waiting there (friend requests, trade offers)
+function CountBadge({ count = 0 }: { count?: number }) {
   if (!count) return null;
   return (
     <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold leading-5 text-accent-fg">
       {count > 9 ? "9+" : count}
-      <span className="sr-only"> friend {count === 1 ? "request" : "requests"}</span>
+      <span className="sr-only"> waiting</span>
     </span>
   );
 }
@@ -58,7 +59,7 @@ function useDismiss(open: boolean, close: () => void) {
   return [ref, buttonRef] as const;
 }
 
-export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?: number }) {
+export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: Record<string, number> }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
@@ -80,7 +81,7 @@ export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?
           <Logo href="/dashboard" />
 
           {/* Desktop links */}
-          <ul className="hidden items-center gap-1 md:flex">
+          <ul className="hidden items-center gap-1 lg:flex">
             {links.map((l) => (
               <li key={l.href}>
                 <Link
@@ -91,14 +92,14 @@ export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?
                   }`}
                 >
                   {l.label}
-                  {l.href === "/friends" && <RequestBadge count={requests} />}
+                  <CountBadge count={badges[l.href]} />
                 </Link>
               </li>
             ))}
           </ul>
 
           <div className="ml-auto flex items-center gap-1">
-            <Magnetic className="mr-2 hidden md:inline-flex">
+            <Magnetic className="mr-2 hidden lg:inline-flex">
               <Link href="/cars/new" className="btn btn-primary h-10">
                 <PlusIcon width={18} height={18} />
                 <span>Add car</span>
@@ -107,7 +108,7 @@ export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?
             <ThemeToggle />
 
             {/* Desktop avatar dropdown */}
-            <div ref={accountRef} className="relative hidden md:block">
+            <div ref={accountRef} className="relative hidden lg:block">
               <button
                 ref={accountButtonRef}
                 type="button"
@@ -144,7 +145,7 @@ export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="icon-btn md:hidden"
+              className="icon-btn lg:hidden"
             >
               {menuOpen ? <CloseIcon /> : <MenuIcon />}
             </button>
@@ -155,7 +156,7 @@ export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?
         <div
           id="mobile-menu"
           hidden={!menuOpen}
-          className="anim-pop-in border-t border-line pb-4 pt-2 [transform-origin:top] md:hidden"
+          className="anim-pop-in border-t border-line pb-4 pt-2 [transform-origin:top] lg:hidden"
         >
           <ul className="flex flex-col">
             {[...links, { href: "/profile", label: "Profile" }].map((l) => (
@@ -168,7 +169,7 @@ export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?
                   }`}
                 >
                   {l.label}
-                  {l.href === "/friends" && <RequestBadge count={requests} />}
+                  <CountBadge count={badges[l.href]} />
                 </Link>
               </li>
             ))}
@@ -190,12 +191,12 @@ export function Navbar({ user, requests = 0 }: { user: NavUser | null; requests?
 // Floating "+" button for quick Add Car on phones
 export function AddFab() {
   const pathname = usePathname();
-  if (pathname.startsWith("/cars")) return null;
+  if (pathname.startsWith("/cars") || pathname === "/trades/new") return null; // these have their own big button
   return (
     <Link
       href="/cars/new"
       aria-label="Add car"
-      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-30 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-fg shadow-[0_10px_30px_-8px_var(--accent)] transition-transform hover:scale-105 active:scale-95 md:hidden"
+      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-30 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-fg shadow-[0_10px_30px_-8px_var(--accent)] transition-transform hover:scale-105 active:scale-95 lg:hidden"
     >
       <PlusIcon width={26} height={26} strokeWidth={2.2} />
     </Link>

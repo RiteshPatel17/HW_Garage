@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AddFab, Navbar, NavbarSkeleton } from "@/components/navbar";
 import { getNavUser } from "@/lib/user";
 import { getFriendRequestCount } from "@/lib/friends";
+import { getTradeBadge } from "@/lib/trades";
 import { EnterReveal } from "@/components/portal";
 import { SiteFooter } from "@/components/legal";
 
@@ -23,7 +24,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <main id="main" tabIndex={-1} className="mx-auto outline-none w-full max-w-6xl flex-1 px-4 pb-10 pt-6 sm:px-6 sm:pt-10">
         {children}
       </main>
-      <div className="pb-20 md:pb-0">
+      <div className="pb-20 lg:pb-0">
         <SiteFooter />
       </div>
       <Suspense>
@@ -35,8 +36,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 }
 
 async function NavbarWithUser() {
-  const [user, requests] = await Promise.all([getNavUser(), getFriendRequestCount()]);
+  const [user, requests, trades] = await Promise.all([getNavUser(), getFriendRequestCount(), getTradeBadge()]);
   // Everyone picks a username first
   if (user?.needsUsername) redirect("/welcome");
-  return <Navbar user={user} requests={requests} />;
+  return <Navbar user={user} badges={{ "/friends": requests, "/trades": trades }} />;
 }

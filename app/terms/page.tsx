@@ -43,6 +43,13 @@ export default function TermsPage() {
         quotes or valuations. Check before buying or selling.
       </p>
 
+      <H2>Trades and meetups</H2>
+      <p>
+        The app only helps you agree on a swap. Trades are between you and the other person: we don&apos;t check people or
+        cars, handle money, or settle disputes. Meet somewhere public, check the cars first, and bring a parent or guardian
+        if you&apos;re under 18.
+      </p>
+
       <H2>Fair use</H2>
       <p>
         Don&apos;t try to access other people&apos;s data, overload the service, scrape it, or get around its security. We

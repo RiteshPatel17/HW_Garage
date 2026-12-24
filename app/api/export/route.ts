@@ -9,10 +9,11 @@ export async function GET() {
   if (!auth.user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
   // Row Level Security already limits these to the user's own rows; the filter makes it explicit
-  const [cars, wishlist, values, profile, settings] = await Promise.all([
+  const [cars, wishlist, values, trades, profile, settings] = await Promise.all([
     supabase.from("cars").select("*").eq("user_id", auth.user.id).order("created_at"),
     supabase.from("wishlist").select("*").eq("user_id", auth.user.id).order("created_at"),
     supabase.from("car_values").select("car_id, value, noted_on").eq("user_id", auth.user.id).order("noted_on"),
+    supabase.rpc("my_trades"),
     supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle(),
     getSettings(),
   ]);
@@ -34,6 +35,7 @@ export async function GET() {
     cars: cars.data,
     wishlist: wishlist.data,
     car_values: values.data ?? [], // empty until migration 008 is run
+    trades: trades.data ?? [], // open ones and the last 20 finished; empty until migration 009 is run
   };
   const day = new Date().toISOString().slice(0, 10);
   return new NextResponse(JSON.stringify(body, null, 2), {

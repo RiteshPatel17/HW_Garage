@@ -24,6 +24,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 - ❤️ **Wishlist**: cars you're hunting, with priorities. Tap the heart on any car in the catalog to add it.
 - 📈 **eBay price log**: open a car's sold or listed prices on eBay and log what you saw, by date. Live listings show in the app with optional eBay keys.
 - 🤝 **Friends**: add collectors by username and see what they share: cars for trade or sale, and their wishlist.
+- 🔁 **Trades**: offer your cars for a friend's. They accept, decline or counter; once you've met up and both tapped Done, the cars change garages. Wishlist matches show who has what you want.
 
 **Settings**
 - 💱 **Currency per user**: USD, CAD, INR, EUR, GBP and more.
@@ -64,7 +65,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
    - `supabase/schema.sql` (tables, security rules, photo storage)
    - `supabase/migrations/002_profile_currency.sql` (currency and default prices)
    - `supabase/migrations/003_account_deletion.sql` (delete account, photo upload limits)
-   - `supabase/migrations/004_case_letter.sql` to `008_car_values.sql`, in order (cases, usernames, friends, sharing, car values)
+   - `supabase/migrations/004_case_letter.sql` to `009_trades.sql`, in order (cases, usernames, friends, sharing, car values, trades)
 
 4. **Turn on Google sign-in.** In Supabase → Authentication → Sign In / Providers → Google, add your Google OAuth client.
 

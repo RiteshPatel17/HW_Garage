@@ -124,8 +124,13 @@ export async function saveCar(_prev: FormState, f: FormData): Promise<FormState>
   if (id) {
     if (!isUuid(id)) return { error: GENERIC_ERROR, values };
     // Keep the original sold date if it was already sold
-    const { data: prev } = await supabase.from("cars").select("status, sold_at").eq("id", id).maybeSingle();
+    const { data: prev } = await supabase.from("cars").select("status, sold_at, photo_url, image_source").eq("id", id).maybeSingle();
     if (prev?.status === "sold" && car.status === "sold") car.sold_at = prev.sold_at;
+    // A car you got in a trade keeps the photo its last owner uploaded
+    if (prev?.photo_url && !car.photo_url && text(f, "photo_url", 500) === prev.photo_url) {
+      car.photo_url = prev.photo_url;
+      car.image_source = prev.image_source;
+    }
   }
   const { error } = await withCaseFallback(car, (row) =>
     id ? supabase.from("cars").update(row).eq("id", id) : supabase.from("cars").insert(row),

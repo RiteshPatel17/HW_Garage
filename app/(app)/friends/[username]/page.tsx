@@ -40,6 +40,7 @@ export default async function GaragePage({ params }: PageProps<"/friends/[userna
     wanted && `${wanted} of their cars ${wanted === 1 ? "is" : "are"} on your wishlist`,
     have && `you have ${have} they're hunting for`,
   ].filter(Boolean);
+  const tradeWith = self ? null : garage.username;
   const nothing = !cars.length && !wishlist.length;
 
   return (
@@ -75,8 +76,8 @@ export default async function GaragePage({ params }: PageProps<"/friends/[userna
         </section>
       ) : (
         <div className="space-y-10">
-          <Cars title="For trade" cars={trade} currency={currency} />
-          <Cars title="For sale" cars={sale} currency={currency} />
+          <Cars title="For trade" cars={trade} currency={currency} tradeWith={tradeWith} />
+          <Cars title="For sale" cars={sale} currency={currency} tradeWith={tradeWith} />
           {wishlist.length > 0 && (
             <Section title="Hunting for" count={wishlist.length}>
               <ul className="card divide-y divide-line overflow-hidden">
@@ -86,7 +87,7 @@ export default async function GaragePage({ params }: PageProps<"/friends/[userna
               </ul>
             </Section>
           )}
-          {sharing.share_collection && <Cars title="Collection" cars={rest} currency={currency} />}
+          {sharing.share_collection && <Cars title="Collection" cars={rest} currency={currency} tradeWith={tradeWith} />}
           {garage.carTotal > cars.length && (
             <p className="text-center text-sm text-subtle">
               Showing {cars.length} of {garage.carTotal} cars.
@@ -113,13 +114,15 @@ function Match({ children }: { children: ReactNode }) {
   return <span className="inline-flex h-6 items-center rounded-full bg-ok-soft px-2.5 text-xs font-medium text-ok">{children}</span>;
 }
 
-function Cars({ title, cars, currency }: { title: string; cars: SharedCar[]; currency: Currency }) {
+type CarsProps = { title: string; cars: SharedCar[]; currency: Currency; tradeWith: string | null };
+
+function Cars({ title, cars, currency, tradeWith }: CarsProps) {
   if (!cars.length) return null;
   return (
     <Section title={title} count={cars.length}>
       <ul className={CAR_GRID}>
         {cars.map((c) => (
-          <li key={c.id} className="card overflow-hidden">
+          <li key={c.id} className="card flex flex-col overflow-hidden">
             <div className="relative">
               <CarImage src={c.photo_url} alt={c.name} className="aspect-[4/3] w-full" />
               {c.quantity > 1 && (
@@ -128,7 +131,7 @@ function Cars({ title, cars, currency }: { title: string; cars: SharedCar[]; cur
                 </span>
               )}
             </div>
-            <div className="p-3 sm:p-4">
+            <div className="flex flex-1 flex-col p-3 sm:p-4">
               <p className="truncate font-medium">{c.name}</p>
               <p className="truncate text-sm text-muted">{[subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ")}</p>
               {c.asking_price != null && <p className="mt-1 text-sm font-medium tabular-nums">{formatMoney(c.asking_price, currency)}</p>}
@@ -137,6 +140,13 @@ function Cars({ title, cars, currency }: { title: string; cars: SharedCar[]; cur
                 {c.status !== "in_collection" && <StatusBadge status={c.status} />}
                 <TypeBadge type={c.type} />
               </div>
+              {tradeWith && (
+                <div className="mt-auto pt-3">
+                  <Link href={`/trades/new?with=${tradeWith}&get=${c.id}`} className="btn btn-ghost h-11 w-full" prefetch={false}>
+                    Offer trade<span className="sr-only"> for {c.name}</span>
+                  </Link>
+                </div>
+              )}
             </div>
           </li>
         ))}

@@ -45,6 +45,14 @@ export default function PrivacyPage() {
         sharing off at any time. This is enforced by the database itself, not only by the app.
       </p>
 
+      <H2>Trades</H2>
+      <p>
+        When you send a friend a trade offer, they see the cars you offer (name, details, condition and photo) and your
+        message, even if you don&apos;t share your collection. They never see what you paid or your notes. Offers are kept
+        for both of you until one of you deletes their account. When a trade is done, the cars and their photos move to the
+        other person&apos;s garage.
+      </p>
+
       <H2>Photos you upload</H2>
       <p>
         Uploaded photos are stored in a folder that only your account can add to, change or delete. To keep the app fast,
