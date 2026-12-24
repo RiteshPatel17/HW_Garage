@@ -22,7 +22,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 - 📦 **Inventory**: quantity, condition (carded, loose, damaged card), purchase price and notes.
 - 💰 **Selling**: mark cars for sale or sold, with asking and sold prices.
 - ❤️ **Wishlist**: cars you're hunting, with priorities. Tap the heart on any car in the catalog to add it.
-- 📈 **What it's worth**: record a car's value and see it on a price graph, next to live eBay listings (optional keys) and eBay's sold prices.
+- 📈 **eBay price log**: open a car's sold or listed prices on eBay and log what you saw, by date. Live listings show in the app with optional eBay keys.
 - 🤝 **Friends**: add collectors by username and see what they share: cars for trade or sale, and their wishlist.
 
 **Settings**

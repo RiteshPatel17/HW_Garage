@@ -6,9 +6,11 @@ import { formatMoney, type Currency } from "@/lib/cars";
 import type { Listing } from "@/lib/ebay-links";
 import type { CarValue } from "@/lib/data";
 import { Section } from "./car-form";
-import { ValueChart, day } from "./value-chart";
 import { CarImage } from "./ui";
 import { ExternalIcon } from "./icons";
+
+const day = (d: string) =>
+  new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
 
 function Change({ from, to, currency }: { from: number; to: number; currency: Currency }) {
   const diff = Math.round((to - from) * 100) / 100;
@@ -23,7 +25,7 @@ function Change({ from, to, currency }: { from: number; to: number; currency: Cu
 
 type Load = { status: "idle" | "loading" } | { status: "error"; message: string } | { status: "done"; listings: Listing[]; exact: boolean };
 
-// "Price graph" dropdown: the owner's value for the car over time, with eBay prices to compare with
+// "eBay price log" dropdown: check the car on eBay, note the price, and see every price noted so far
 export function PriceTracker({
   carId,
   values,
@@ -62,75 +64,20 @@ export function PriceTracker({
   function save(f: FormData) {
     const raw = String(f.get("value") ?? "").trim();
     setMessage(null);
-    if (!raw) return setMessage({ ok: false, text: "Type what you think it's worth." });
+    if (!raw) return setMessage({ ok: false, text: "Type the price you saw." });
     start(async () => {
       const r = await saveCarValue(carId, Number(raw));
-      setMessage(r.ok ? { ok: true, text: "Saved for today" } : { ok: false, text: r.error ?? "Couldn't save." });
+      setMessage(r.ok ? { ok: true, text: "Logged for today" } : { ok: false, text: r.error ?? "Couldn't save." });
     });
   }
 
-  const summary = latest ? `Worth ${formatMoney(latest.value, currency)} · ${day(latest.noted_on)}` : "Track what this car is worth";
+  const summary = latest ? `Last price ${formatMoney(latest.value, currency)} · ${day(latest.noted_on)}` : "Check eBay and note what it sells for";
 
   return (
     <div className="mt-4">
-      <Section title="Price graph" summary={summary} open={false}>
+      <Section title="eBay price log" summary={summary} open={false}>
         <div className="min-w-0 sm:col-span-2">
-          {values === null ? (
-            <p className="mb-4 text-sm text-muted">
-              To track the value over time, run <code>supabase/migrations/008_car_values.sql</code> in Supabase.
-            </p>
-          ) : (
-            <>
-              {latest ? (
-                <>
-                  <p className="mb-5 text-sm tabular-nums">
-                    <span className="text-2xl font-semibold">{formatMoney(latest.value, currency)}</span>
-                    {paid != null && (
-                      <>
-                        {" "}
-                        <Change from={paid} to={latest.value} currency={currency} /> <span className="text-subtle">vs paid</span>
-                      </>
-                    )}
-                  </p>
-                  <ValueChart values={values} paid={paid} currency={currency} />
-                  {values.length === 1 && (
-                    <p className="mt-3 text-sm text-muted">Save a value on another day and the graph draws a line between them.</p>
-                  )}
-                </>
-              ) : (
-                <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                  No values yet. Check what it sells for on eBay, then save what you think it&apos;s worth to start the graph.
-                </p>
-              )}
-
-              <form action={save} className="mt-5">
-                <label htmlFor="car-value" className="label">
-                  Worth today ({currency})
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="car-value"
-                    name="value"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    max={1000000}
-                    step="0.01"
-                    placeholder={latest ? String(latest.value) : "0.00"}
-                    className="field min-w-0 sm:max-w-48"
-                  />
-                  <button disabled={saving} className="btn btn-ghost shrink-0">
-                    {saving ? "Saving…" : "Save value"}
-                  </button>
-                </div>
-                <p role="status" className={`mt-1 min-h-5 text-sm ${message?.ok === false ? "text-danger" : "text-subtle"}`}>
-                  {message?.text}
-                </p>
-              </form>
-            </>
-          )}
-
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {live && (
               <button type="button" onClick={check} disabled={ebay.status === "loading"} className="btn btn-primary h-10">
                 {ebay.status === "loading" ? "Checking eBay…" : ebay.status === "done" ? "Check again" : "Check eBay prices"}
@@ -174,18 +121,57 @@ export function PriceTracker({
             )}
           </div>
 
-          {values && values.length > 0 && (
-            <ul className="mt-4 max-h-64 divide-y divide-line overflow-y-auto border-t border-line text-sm tabular-nums" aria-label="Value history">
-              {values.map((v, i) => (
-                <li key={v.noted_on} className="flex items-center justify-between gap-3 py-2">
-                  <span className="text-muted">{day(v.noted_on)}</span>
-                  <span className="flex gap-3">
-                    {values[i + 1] && <Change from={values[i + 1].value} to={v.value} currency={currency} />}
-                    <span className="font-medium">{formatMoney(v.value, currency)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+          {values === null ? (
+            <p className="mt-4 text-sm text-muted">
+              To keep a log, run <code>supabase/migrations/008_car_values.sql</code> in Supabase.
+            </p>
+          ) : (
+            <>
+              <form action={save} className="mt-5">
+                <label htmlFor="car-value" className="label">
+                  Price you saw on eBay ({currency})
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="car-value"
+                    name="value"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={1000000}
+                    step="0.01"
+                    placeholder="0.00"
+                    className="field min-w-0 sm:max-w-48"
+                  />
+                  <button disabled={saving} className="btn btn-ghost shrink-0">
+                    {saving ? "Saving…" : "Log price"}
+                  </button>
+                </div>
+                <p role="status" className={`mt-1 min-h-5 text-sm ${message?.ok === false ? "text-danger" : "text-subtle"}`}>
+                  {message?.text}
+                </p>
+              </form>
+              {values.length === 0 ? (
+                <p className="border-t border-line pt-3 text-sm text-muted">Nothing logged yet.</p>
+              ) : (
+                <ul className="max-h-72 divide-y divide-line overflow-y-auto border-t border-line text-sm tabular-nums" aria-label="Price log">
+                  {values.map((v, i) => (
+                    <li key={v.noted_on} className="flex items-center justify-between gap-3 py-2">
+                      <span className="text-muted">{day(v.noted_on)}</span>
+                      <span className="flex gap-3">
+                        {values[i + 1] && <Change from={values[i + 1].value} to={v.value} currency={currency} />}
+                        <span className="font-medium">{formatMoney(v.value, currency)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {latest && paid != null && (
+                <p className="border-t border-line pt-2 text-sm text-muted">
+                  You paid {formatMoney(paid, currency)} · <Change from={paid} to={latest.value} currency={currency} /> since then
+                </p>
+              )}
+            </>
           )}
         </div>
       </Section>
