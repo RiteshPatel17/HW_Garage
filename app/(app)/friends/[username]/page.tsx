@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { CONDITION_LABEL, PRIORITY_LABEL, formatMoney, subtitle, type Currency } from "@/lib/cars";
 import { getGarage, type SharedCar, type SharedWish } from "@/lib/sharing-data";
-import { Avatar, BackLink, CAR_GRID, CarImage, StatusBadge, TypeBadge } from "@/components/ui";
+import { Avatar, BackLink, CAR_GRID, CarImage, CarName, StatusBadge, TypeBadge } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Garage" };
 
@@ -132,7 +132,7 @@ function Cars({ title, cars, currency, tradeWith }: CarsProps) {
               )}
             </div>
             <div className="flex flex-1 flex-col p-3 sm:p-4">
-              <p className="truncate font-medium">{c.name}</p>
+              <CarName name={c.name} className="font-medium" />
               <p className="truncate text-sm text-muted">{[subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ")}</p>
               {c.asking_price != null && <p className="mt-1 text-sm font-medium tabular-nums">{formatMoney(c.asking_price, currency)}</p>}
               <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden">
@@ -159,7 +159,7 @@ function Wish({ w }: { w: SharedWish }) {
   return (
     <li className="flex items-center gap-3 p-3 sm:p-4">
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{w.name}</p>
+        <CarName name={w.name} className="font-medium" />
         <p className="truncate text-sm text-muted">{[subtitle(w), `${PRIORITY_LABEL[w.priority]} priority`].filter(Boolean).join(" · ")}</p>
       </div>
       {w.have && <Match>You have this</Match>}

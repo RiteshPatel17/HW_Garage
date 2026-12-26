@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { answerTrade, markTradesSeen, type Answer } from "@/app/(app)/trades/actions";
 import { CONDITION_LABEL, subtitle } from "@/lib/cars";
 import type { Trade, TradeCar } from "@/lib/trades";
-import { Avatar, CarImage } from "./ui";
+import { Avatar, CarImage, CarName } from "./ui";
 
 // Opening the page counts as seeing the news, so the badge goes away
 export function MarkTradesSeen() {
@@ -157,7 +157,7 @@ function Side({ title, cars }: { title: string; cars: TradeCar[] }) {
           <li key={c.id ?? i} className="flex items-center gap-3">
             <CarImage src={c.photo_url} alt="" className="h-12 w-16 shrink-0 rounded-lg" />
             <div className="min-w-0">
-              <p className="truncate font-medium">{c.name}</p>
+              <CarName name={c.name} className="font-medium" />
               <p className="truncate text-sm text-muted">{[subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ")}</p>
             </div>
           </li>

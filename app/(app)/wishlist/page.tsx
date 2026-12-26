@@ -4,7 +4,7 @@ import { getWishlist } from "@/lib/data";
 import { deleteWish, toggleWishFound } from "../actions";
 import { PRIORITY_LABEL, subtitle, type Priority, type WishlistItem } from "@/lib/cars";
 import { WishForm } from "@/components/wish-form";
-import { EmptyState, PageHeader, TypeBadge } from "@/components/ui";
+import { CarName, EmptyState, PageHeader, TypeBadge } from "@/components/ui";
 import { WishlistRowsSkeleton } from "@/components/skeletons";
 import { PendingButton } from "@/components/pending-button";
 import { CheckIcon, HeartIcon, PlusIcon, TrashIcon } from "@/components/icons";
@@ -72,7 +72,7 @@ function WishRow({ w }: { w: WishlistItem }) {
         </PendingButton>
       </form>
       <div className={`min-w-0 flex-1 ${w.found ? "text-subtle" : ""}`}>
-        <p className={`truncate font-medium ${w.found ? "line-through" : ""}`}>{w.name}</p>
+        <CarName name={w.name} className={`font-medium ${w.found ? "line-through" : ""}`} />
         <div className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${w.found ? "" : "text-muted"}`}>
           {subtitle(w) && <span>{subtitle(w)}</span>}
           <span className="inline-flex items-center gap-1.5">

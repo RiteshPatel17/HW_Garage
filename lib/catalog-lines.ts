@@ -30,7 +30,24 @@ export type CatalogCar = {
   // release: this exact car, loose · model: the casting's main photo (colour may differ) · card: still in its blister pack
   photoSource: "release" | "model" | "card" | null;
   wikiUrl: string | null;
+  pair?: [CatalogCar, CatalogCar]; // the two cars of a 2-pack; the entry itself is the whole package
+  inPack?: boolean; // one car of a bigger multipack: its toy number is the package's, not its own
 };
+
+// Two photos kept in one photo URL, the second after the "#" (browsers ignore that part when loading
+// the first). "none" / "none-first": the second or first car has no photo, so its place stays visible.
+export const pairPhotos = (a: string | null, b: string | null) =>
+  a ? `${a}#${b ?? "none"}` : b ? `${b}#none-first` : null;
+// One photo, or a 2-pack's two (null = that car has none)
+export function splitPhotos(url: string): (string | null)[] {
+  const i = url.indexOf("#");
+  if (i < 0) return [url];
+  const first = url.slice(0, i);
+  const rest = url.slice(i + 1);
+  if (rest === "none") return [first, null];
+  if (rest === "none-first") return [null, first];
+  return rest.startsWith("https://static.wikia.nocookie.net/") ? [first, rest] : [first];
+}
 
 export type CatalogLine = {
   id: string;
@@ -80,7 +97,7 @@ export function catalogDefaults(car: CatalogCar) {
     // premium sub-series read better with their line: "Car Culture · Fast Wagons", "Boulevard · Mix 2"
     series: (car.line ? [car.line, car.series].filter(Boolean).join(" · ") : car.series)?.slice(0, 120) || null,
     year: car.year,
-    toy_number: car.toyNumber?.slice(0, 20) ?? null,
+    toy_number: car.inPack ? null : (car.toyNumber?.slice(0, 20) ?? null),
     case_letter: car.caseLetter,
     colour: car.colour?.slice(0, 60) ?? null,
     notes: car.detail,
@@ -93,9 +110,9 @@ export function catalogDefaults(car: CatalogCar) {
 // How many of each car the user already has: by toy number (unique per release, so two colours of
 // the same casting stay apart), or by name + year for cars saved without a toy number.
 export type OwnedCounts = Record<string, number>;
-type OwnedCar = { name: string; year: number | null; toyNumber?: string | null };
+type OwnedCar = { name: string; year: number | null; toyNumber?: string | null; inPack?: boolean };
 const toyKey = (car: OwnedCar) => {
-  const toy = car.toyNumber?.replace(/\s+/g, "").toUpperCase();
+  const toy = car.inPack ? null : car.toyNumber?.replace(/\s+/g, "").toUpperCase();
   return toy ? `t:${toy}` : null;
 };
 const nameKey = (car: OwnedCar) => `n:${car.name.trim().toLowerCase()}|${car.year ?? ""}`;

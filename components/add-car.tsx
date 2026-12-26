@@ -6,7 +6,7 @@ import type { Currency } from "@/lib/cars";
 import type { DefaultPrices } from "@/lib/prices";
 import { CatalogPicker } from "./catalog-picker";
 import { CarForm, type CarDefaults } from "./car-form";
-import { CarImage, TypeBadge, WikiLink } from "./ui";
+import { CarImage, CarName, TypeBadge, WikiLink } from "./ui";
 
 // Add-car flow: pick from the wiki catalog (fills the form) or just type the details in
 export function AddCar({
@@ -43,7 +43,7 @@ export function AddCar({
           <div className="card flex items-center gap-3 p-3 sm:p-4">
             <CarImage src={picked.thumb} alt="" className="h-12 w-20 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{picked.name}</p>
+              <CarName name={picked.name} className="font-medium" />
               <p className="truncate text-sm text-muted">
                 {[picked.line, picked.year, picked.caseLetter && `Case ${picked.caseLetter}`, picked.series, picked.collectorNumber && `#${picked.collectorNumber}`]
                   .filter(Boolean)

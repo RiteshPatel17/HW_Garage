@@ -90,11 +90,14 @@ const fraction = (s: string | null) => {
   return m ? `${Number(m[1])}/${Number(m[2])}` : null;
 };
 
+// A 2-pack matches on either of its cars
+const namesOf = (c: CatalogCar) => [c.name, ...(c.pair?.map((p) => p.name) ?? [])];
+
 // Best matches first. A name match counts most; series name, series number and collector number help.
 export function matchCard(card: CardText, cars: CatalogCar[], limit = 6): CatalogCar[] {
   const scored: [CatalogCar, number][] = [];
   for (const c of cars) {
-    const name = Math.max(phraseScore(c.name, card.seen), cutOff(c.name, card.lines));
+    const name = Math.max(...namesOf(c).map((n) => Math.max(phraseScore(n, card.seen), cutOff(n, card.lines))));
     const series = c.series || c.line ? phraseScore(`${c.series ?? ""} ${c.line ?? ""}`, card.seen) : 0;
     const sn = fraction(c.seriesNumber);
     const cn = fraction(c.collectorNumber);
@@ -136,7 +139,7 @@ function numberScore(read: string | null, car: string | null, hit: number, miss:
 }
 
 function readScore(read: ReadCar, c: CatalogCar) {
-  const name = nameLikeness(read.name, c.name);
+  const name = Math.max(...namesOf(c).map((n) => nameLikeness(read.name, n)));
   if (name < 0.7) return null;
   let score = name * 10;
   score += numberScore(read.collectorNumber, c.collectorNumber, 5, 3);

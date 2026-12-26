@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/currency";
 import { DELETE_CONFIRM } from "@/lib/site";
 import { normalizeUsername, usernameMessage, usernameProblem, type UsernameProblem } from "@/lib/username";
 import { isAvatar } from "@/lib/avatars";
+import { pairPhotos, splitPhotos } from "@/lib/catalog-lines";
 import { SHARE_KEYS, type ShareKey } from "@/lib/sharing";
 
 export type FormState =
@@ -47,7 +48,11 @@ function safePhotoUrl(v: string | null, userId: string) {
   const url = safeUrl(v, [SUPABASE_HOST, WIKI_IMAGE_HOST]);
   if (!url) return null;
   const u = new URL(url);
-  if (u.host === WIKI_IMAGE_HOST) return url;
+  if (u.host === WIKI_IMAGE_HOST) {
+    // 2-packs keep the second car's photo after the "#": it must be a wiki photo too
+    const [first, ...second] = splitPhotos(url);
+    return second.length ? pairPhotos(first, second[0]) : first;
+  }
   return u.pathname.startsWith(`/storage/v1/object/public/car-photos/${userId}/`) && !u.pathname.includes("..") ? url : null;
 }
 
@@ -88,7 +93,7 @@ function failed(where: string, error: { message: string } | null) {
 
 function carFromForm(f: FormData, userId: string) {
   const status = oneOf(STATUSES, text(f, "status"), "in_collection");
-  const photo_url = safePhotoUrl(text(f, "photo_url", 500), userId);
+  const photo_url = safePhotoUrl(text(f, "photo_url", 1500), userId);
   return {
     name: text(f, "name"),
     series: text(f, "series"),
@@ -127,7 +132,7 @@ export async function saveCar(_prev: FormState, f: FormData): Promise<FormState>
     const { data: prev } = await supabase.from("cars").select("status, sold_at, photo_url, image_source").eq("id", id).maybeSingle();
     if (prev?.status === "sold" && car.status === "sold") car.sold_at = prev.sold_at;
     // A car you got in a trade keeps the photo its last owner uploaded
-    if (prev?.photo_url && !car.photo_url && text(f, "photo_url", 500) === prev.photo_url) {
+    if (prev?.photo_url && !car.photo_url && text(f, "photo_url", 1500) === prev.photo_url) {
       car.photo_url = prev.photo_url;
       car.image_source = prev.image_source;
     }

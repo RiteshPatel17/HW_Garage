@@ -4,7 +4,7 @@ import { getCars } from "@/lib/data";
 import { getNavUser } from "@/lib/user";
 import { formatMoney, subtitle, type Car, type Currency } from "@/lib/cars";
 import { getCurrency } from "@/lib/currency";
-import { CarImage, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
+import { CarImage, CarName, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { ChevronIcon } from "@/components/icons";
 import { StatsPanel, type Stat } from "@/components/stats-panel";
@@ -78,7 +78,7 @@ function Recent({ cars }: { cars: Car[] }) {
             <Link href={`/cars/${c.id}`} className="flex items-center gap-4 p-3 transition-colors hover:bg-raised sm:p-4">
               <CarImage src={c.photo_url} alt={c.name} className="size-14 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{c.name}</p>
+                <CarName name={c.name} className="font-medium" />
                 <p className="truncate text-sm text-muted">{subtitle(c) || "—"}</p>
               </div>
               <div className="hidden sm:block">

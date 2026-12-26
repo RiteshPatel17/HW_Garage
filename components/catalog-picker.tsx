@@ -4,12 +4,12 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition }
 import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, ownedCount, ownedKey, wishKey, type CatalogCar, type OwnedCounts, type WishIds } from "@/lib/catalog-lines";
 import { deleteWish, quickAddCar, quickAddWish } from "@/app/(app)/actions";
 import { CameraIcon, CheckIcon, CloseIcon, HeartIcon, PlusIcon, SearchIcon } from "./icons";
-import { CarImage, TypeBadge, WikiLink } from "./ui";
+import { CarImage, CarName, TypeBadge, WikiLink } from "./ui";
 import { CatalogResultsSkeleton } from "./skeletons";
 
 const PAGE = 60;
 // Bump when the catalog data changes, so browsers skip their cached copy of the lists
-const CATALOG_VERSION = 7;
+const CATALOG_VERSION = 8;
 
 type Load<T> = { status: "idle" | "loading" } | { status: "error"; message: string } | { status: "done"; data: T };
 
@@ -129,7 +129,7 @@ function CatalogRow({
               <span className="sr-only"> in your collection</span>
             </span>
           )}
-          {c.photoSource === "model" && (
+          {c.photoSource === "model" && !c.pair && (
             <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 text-[9px] font-medium leading-3 text-white">Model</span>
           )}
         </span>
@@ -138,7 +138,11 @@ function CatalogRow({
             {c.collectorNumber && (
               <span className="hidden shrink-0 text-xs font-medium tabular-nums text-subtle sm:inline">#{c.collectorNumber}</span>
             )}
-            <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere] sm:block sm:truncate sm:text-base">{c.name}</span>
+            {c.pair ? (
+              <CarName name={c.name} className="text-sm font-medium sm:text-base" />
+            ) : (
+              <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere] sm:block sm:truncate sm:text-base">{c.name}</span>
+            )}
           </span>
           <span className="block truncate text-sm text-muted">
             {meta}

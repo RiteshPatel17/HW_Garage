@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { proposeTrade } from "@/app/(app)/trades/actions";
 import { CONDITION_LABEL, subtitle, type Condition } from "@/lib/cars";
 import { CheckIcon } from "./icons";
-import { CarImage } from "./ui";
+import { CarImage, CarName } from "./ui";
 
 export type PickCar = {
   id: string;
@@ -144,7 +144,7 @@ function Picker({
                 />
                 <CarImage src={c.photo_url} alt="" className="h-12 w-16 shrink-0 rounded-lg" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{c.name}</span>
+                  <CarName name={c.name} className="font-medium" />
                   <span className="block truncate text-sm text-muted">
                     {[subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ")}
                   </span>

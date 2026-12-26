@@ -4,7 +4,7 @@
 // The browser calls /api/catalog/…; the server fetches, parses and caches for a day.
 
 import type { CarType } from "./cars";
-import { FIRST_YEAR, LINES, latestYear, type CatalogCar, type CatalogLine } from "./catalog-lines";
+import { FIRST_YEAR, LINES, latestYear, pairPhotos, type CatalogCar, type CatalogLine } from "./catalog-lines";
 import { textLines } from "./html";
 import { matchCard, matchRead, matchVersions, nameLikeness, readCardText, type CastingVersion } from "./card-match";
 import type { CardCar } from "./card-vision";
@@ -17,6 +17,41 @@ const IMAGE_HOST = "static.wikia.nocookie.net";
 const text = textLines;
 
 const cells = (row: string) => [...row.matchAll(/<t([hd])\b[^>]*>([\s\S]*?)(?=<t[hd]\b|<\/tr>|$)/gi)].map((m) => m[2]);
+const rowspans = (row: string) => [...row.matchAll(/<t[hd]\b[^>]*>/gi)].map((m) => Number(m[0].match(/\browspan="?(\d+)/i)?.[1] ?? 1));
+
+// Cars sold in one package share a toy number cell (rowspan) on the wiki: how many rows it covers
+type Pack = { size: number };
+
+// A table's rows with cells that span several rows filled in on each of them, so columns line up.
+// spans: this row's column -> the multi-row cell it belongs to.
+function* fullRows(rows: string[]) {
+  const open = new Map<number, { html: string; left: number; pack: Pack }>();
+  for (const row of rows) {
+    const own = cells(row);
+    const spans = rowspans(row);
+    const c: string[] = [];
+    const packs = new Map<number, Pack>();
+    for (let i = 0; own.length || open.has(c.length); ) {
+      const col = c.length;
+      const held = open.get(col);
+      if (held) {
+        c.push(held.html);
+        packs.set(col, held.pack);
+        if (--held.left === 0) open.delete(col);
+        continue;
+      }
+      if (i >= own.length) break;
+      const size = spans[i] ?? 1;
+      if (size > 1) {
+        const pack = { size };
+        open.set(col, { html: own[i], left: size - 1, pack });
+        packs.set(col, pack);
+      }
+      c.push(own[i++]);
+    }
+    yield { c, spans: packs };
+  }
+}
 
 // Columns differ by era ("Model Name" vs "Casting", "Series #" vs "Series Name / #"), so find them by header text
 function columns(headers: string[]) {
@@ -72,7 +107,10 @@ function images(...cellsToTry: (string | undefined)[]) {
 
 // Cars with no loose photo of their own: use the main photo of the casting's wiki page
 // ("Geoterra", "Mod Rod"). One batched query per 50 cars; a failure just leaves them as they were.
-async function fillModelPhotos(cars: CatalogCar[]) {
+async function fillModelPhotos(list: CatalogCar[]) {
+  // 2-packs without a photo of the package: look up each car, then show the two together
+  const packs = list.filter((c) => c.pair && c.photoSource !== "release");
+  const cars = [...list.filter((c) => !c.pair), ...packs.flatMap((c) => c.pair!)];
   const titleOf = (c: CatalogCar) => (c.wikiUrl ? decodeURIComponent(c.wikiUrl.split("/wiki/")[1] ?? "").replace(/_/g, " ") : "");
   const need = cars.filter((c) => c.photoSource !== "release" && titleOf(c));
   const titles = [...new Set(need.map(titleOf))];
@@ -115,7 +153,13 @@ async function fillModelPhotos(cars: CatalogCar[]) {
     const href = found.get(titleOf(c));
     if (href) Object.assign(c, sized(href), { photoSource: "model" });
   }
-  return cars;
+  for (const c of packs) {
+    const [a, b] = c.pair!;
+    c.thumb = pairPhotos(a.thumb, b.thumb);
+    c.photo = pairPhotos(a.photo, b.photo);
+    c.photoSource = [a, b].some((x) => x.photoSource === "model") ? "model" : (a.photoSource ?? b.photoSource);
+  }
+  return list;
 }
 
 function typeFrom(lines: string[]): CarType {
@@ -155,7 +199,7 @@ function* wikiRows(html: string) {
     if (rows.length < 2) continue;
     const col = columns(cells(rows[0]));
     if (col.toy < 0) continue;
-    for (const row of rows.slice(1)) yield { col, c: cells(row), section, yearHeading };
+    for (const { c, spans } of fullRows(rows.slice(1))) yield { col, c, spans, section, yearHeading };
   }
 }
 
@@ -171,17 +215,23 @@ const pickText = (c: string[], i: number) => (i >= 0 ? (text(c[i] ?? "")[0] ?? n
 export function parseYearPage(html: string, year: number, line: CatalogLine = LINES[0], pageYear?: number): CatalogCar[] {
   const mainline = line.id === "mainline";
   const cars: CatalogCar[] = [];
-  for (const { col, c, section, yearHeading } of wikiRows(html)) {
+  let first = null as { pack: Pack; car: CatalogCar } | null; // first car of a 2-pack, waiting for the second
+  for (const { col, c, spans, section, yearHeading } of wikiRows(html)) {
     if (col.name < 0) continue; // not a car list
     if (pageYear !== undefined && (yearHeading ?? pageYear) !== year) continue;
     const name = text(c[col.name] ?? "")[0];
     if (!name) continue;
     const seriesLines = col.series >= 0 ? text(c[col.series] ?? "") : [];
     const link = c[col.name]?.match(/href="(\/wiki\/[^"#]+)"/)?.[1];
-    const photoCells = col.photos.length ? col.photos.map((i) => c[i]) : [c[c.length - 1]];
+    const photoCols = col.photos.length ? col.photos : [c.length - 1];
+    const pack = spans.get(col.toy);
+    const toy = pickText(c, col.toy);
+    const twoPack = pack?.size === 2 && !!toy && !!toToyNumber(toy);
+    // In a 2-pack the photo cell shared by both rows shows the whole package, not this car
+    const photoCells = photoCols.filter((i) => !(twoPack && spans.has(i))).map((i) => c[i]);
     const detail = pickText(c, col.detail);
     const label = col.labels[col.detail] ?? "";
-    cars.push({
+    const car: CatalogCar = {
       name,
       line: mainline ? null : line.name,
       series: mainline ? (seriesLines[0] ?? null) : (section ?? seriesLines[0] ?? null),
@@ -189,7 +239,7 @@ export function parseYearPage(html: string, year: number, line: CatalogLine = LI
         ? pickText(c, col.seriesNumber)
         : (pickText(c, col.seriesNumber) ?? pickText(c, col.col) ?? pickText(c, col.setNumber)),
       collectorNumber: mainline ? pickText(c, col.col) : null,
-      toyNumber: pickText(c, col.toy),
+      toyNumber: toy,
       year,
       type: mainline ? typeFrom([...seriesLines, name]) : line.type,
       caseLetter: null,
@@ -197,9 +247,35 @@ export function parseYearPage(html: string, year: number, line: CatalogLine = LI
       detail: detail && `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${detail}`,
       ...images(...photoCells),
       wikiUrl: link ? WIKI + link : null,
-    });
+      ...(pack && !twoPack && { inPack: true }),
+    };
+    if (!twoPack) {
+      cars.push(car);
+    } else if (first?.pack !== pack) {
+      first = { pack, car };
+    } else {
+      const shot = images(...photoCols.filter((i) => spans.has(i)).map((i) => c[i]));
+      const page = line.pages[0]?.replace("{y}", String(year)).replace(/ /g, "_");
+      cars.push(twoPackOf(first.car, car, shot, page ? `${WIKI}/wiki/${encodeURIComponent(page)}` : null));
+      first = null;
+    }
   }
   return cars;
+}
+
+// One entry for a 2-pack: it's bought, owned and traded as one item with one toy number
+function twoPackOf(a: CatalogCar, b: CatalogCar, shot: ReturnType<typeof images>, page: string | null): CatalogCar {
+  return {
+    ...a,
+    name: a.name === b.name ? `2× ${a.name}` : `${a.name} & ${b.name}`,
+    colour: [a.colour, b.colour].filter(Boolean).join(" / ") || null,
+    // The photo of the package, else (see fillModelPhotos) the two cars' own photos together
+    ...(shot.photo
+      ? { ...shot, photoSource: "release" as const }
+      : { thumb: pairPhotos(a.thumb, b.thumb), photo: pairPhotos(a.photo, b.photo), photoSource: null }),
+    wikiUrl: page ?? a.wikiUrl,
+    pair: [a, b],
+  };
 }
 
 // Super Treasure Hunts, then Treasure Hunts, then everything else; each group in collector-number order

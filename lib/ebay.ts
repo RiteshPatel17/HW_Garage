@@ -1,5 +1,5 @@
 import { isCurrency, formatMoney, type Currency } from "@/lib/cars";
-import type { Listing } from "@/lib/ebay-links";
+import { searchName, type Listing } from "@/lib/ebay-links";
 
 // Live eBay listings through the official Browse API (server only). Listings are shown, never saved.
 // Needs EBAY_CLIENT_ID and EBAY_CLIENT_SECRET; without them the app only links to eBay.
@@ -91,11 +91,12 @@ async function search(q: string, currency: Currency) {
 }
 
 export async function findListings(car: { name: string; year: number | null; toy_number: string | null }, currency: Currency) {
+  const name = searchName(car.name);
   // The toy number finds the exact release; sellers often leave it out, so fall back to name and year
   if (car.toy_number) {
-    const exact = toListings(await search(`Hot Wheels ${car.name} ${car.toy_number}`, currency), car.name);
+    const exact = toListings(await search(`Hot Wheels ${name} ${car.toy_number}`, currency), name);
     if (exact.length) return { listings: exact, exact: true };
   }
-  const q = ["Hot Wheels", car.name, car.year].filter(Boolean).join(" ");
-  return { listings: toListings(await search(q, currency), car.name), exact: false };
+  const q = ["Hot Wheels", name, car.year].filter(Boolean).join(" ");
+  return { listings: toListings(await search(q, currency), name), exact: false };
 }

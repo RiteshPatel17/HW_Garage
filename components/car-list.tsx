@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { changeQuantity } from "@/app/(app)/actions";
 import { CONDITION_LABEL, formatMoney, subtitle, type Car, type Currency } from "@/lib/cars";
-import { CAR_GRID, CarImage, StatusBadge, TypeBadge } from "./ui";
+import { CAR_GRID, CarImage, CarName, StatusBadge, TypeBadge } from "./ui";
 import { MinusIcon, PlusIcon } from "./icons";
 import { PendingButton } from "./pending-button";
 
@@ -35,7 +35,7 @@ export function CarGrid({ cars, currency }: { cars: Car[]; currency: Currency })
                 )}
               </div>
               <div className="p-3 sm:p-4">
-                <p className="truncate font-medium">{c.name}</p>
+                <CarName name={c.name} className="font-medium" />
                 <p className="truncate text-sm text-muted">{subtitle(c) || CONDITION_LABEL[c.condition]}</p>
                 {price && <p className="mt-1 truncate text-sm font-medium tabular-nums">{price}</p>}
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -61,7 +61,7 @@ export function CarRows({ cars, currency }: { cars: Car[]; currency: Currency })
             <Link href={`/cars/${c.id}`} className="flex min-w-0 flex-1 items-center gap-4">
               <CarImage src={c.photo_url} alt={c.name} className="size-16 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{c.name}</p>
+                <CarName name={c.name} className="font-medium" />
                 <p className="truncate text-sm text-muted">
                   {[subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ")}
                 </p>

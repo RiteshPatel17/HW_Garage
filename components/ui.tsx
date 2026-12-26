@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 import { BackIcon, CarSilhouette, ExternalIcon, LogoutIcon } from "./icons";
 import { CAR_TYPES, STATUS_LABEL, TYPE_LABEL, type CarType, type Status } from "@/lib/cars";
 import { parseAvatar } from "@/lib/avatars";
+import { splitPhotos } from "@/lib/catalog-lines";
 import { CarAvatar } from "./car-avatar";
 
 export type NavUser = {
@@ -161,18 +162,48 @@ export function CarImage({
 }) {
   // The wiki's "Image Not Available" stand-in counts as no photo
   const real = src && !/image[_ ]?not[_ ]?available/i.test(src) ? src : null;
+  // 2-packs without a photo of the package: both cars' photos, one above the other
+  const photos = real ? splitPhotos(real) : [];
   // Wiki photos are shot on white: show the whole car on white instead of cropping its nose and tail
   const wiki = real?.startsWith("https://static.wikia.nocookie.net/");
   return (
     <div className={`flex items-center justify-center overflow-hidden ${wiki ? "bg-white" : "bg-raised"} ${className}`}>
-      {real ? (
+      {photos.length === 2 ? (
+        <div className="flex size-full flex-col p-[4%]">
+          {photos.map((p, i) => (
+            <div key={i} className="flex min-h-0 flex-1 items-center justify-center">
+              {p ? (
+                // eslint-disable-next-line @next/next/no-img-element -- same as below
+                <img src={p} alt={i === 0 ? alt : ""} loading="lazy" referrerPolicy="no-referrer" className="size-full object-contain" />
+              ) : (
+                <CarSilhouette className="h-3/4 max-w-full text-neutral-400" />
+              )}
+            </div>
+          ))}
+        </div>
+      ) : photos[0] ? (
         // no-referrer: the wiki CDN refuses images requested from other sites (returns a placeholder)
         // eslint-disable-next-line @next/next/no-img-element -- photos come from Storage or the wiki CDN
-        <img src={real} alt={alt} loading="lazy" referrerPolicy="no-referrer" className={`size-full ${wiki ? "object-contain p-[4%]" : "object-cover"}`} />
+        <img src={photos[0]} alt={alt} loading="lazy" referrerPolicy="no-referrer" className={`size-full ${wiki ? "object-contain p-[4%]" : "object-cover"}`} />
       ) : (
         <CarSilhouette className="w-3/5 max-w-28 text-subtle" />
       )}
     </div>
+  );
+}
+
+// A car's name on one line, or a 2-pack's two names on a line each, so a long first name can't hide the second
+export function CarName({ name, className = "" }: { name: string; className?: string }) {
+  const i = name.indexOf(" & ");
+  const lines = i < 0 ? [name] : [name.slice(0, i), name.slice(i + 1)];
+  return (
+    <span className={`block min-w-0 ${className}`} title={name}>
+      {lines.map((l, n) => (
+        <span key={n} className="block truncate">
+          {l}{n < lines.length - 1 && " "}
+        </span>
+      ))}
+    </span>
   );
 }
 
