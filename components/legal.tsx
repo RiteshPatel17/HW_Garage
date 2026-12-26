@@ -12,7 +12,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       </header>
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
         <article className="card p-5 sm:p-8">
-          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="font-display text-4xl font-bold leading-none">{title}</h1>
           <p className="mt-2 text-sm text-subtle">Last updated {LEGAL_UPDATED}</p>
           <div className="legal mt-6 space-y-4 text-[15px] leading-relaxed text-muted">{children}</div>
         </article>

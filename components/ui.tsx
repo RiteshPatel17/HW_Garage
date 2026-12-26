@@ -39,7 +39,7 @@ export function Logo({ href }: { href?: string }) {
     <>
       <LogoMark className="logo-swing h-8 w-auto text-accent" />
       <span className="text-[1.05rem] leading-none">
-        <span className="font-black italic tracking-tight text-accent">HW</span>{" "}
+        <span className="mr-0.5 font-black italic tracking-tight text-accent">HW</span>{" "}
         <span className="font-semibold tracking-tight">Garage</span>
       </span>
     </>
@@ -109,7 +109,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{title}</h1>
+        <h1 className="font-display text-3xl font-bold leading-none [overflow-wrap:anywhere] sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -193,13 +193,14 @@ export function CarImage({
 }
 
 // A car's name on one line, or a 2-pack's two names on a line each, so a long first name can't hide the second
-export function CarName({ name, className = "" }: { name: string; className?: string }) {
+// wrap: a single name may use two lines before it's cut off.
+export function CarName({ name, className = "", wrap }: { name: string; className?: string; wrap?: boolean }) {
   const i = name.indexOf(" & ");
   const lines = i < 0 ? [name] : [name.slice(0, i), name.slice(i + 1)];
   return (
     <span className={`block min-w-0 ${className}`} title={name}>
       {lines.map((l, n) => (
-        <span key={n} className="block truncate">
+        <span key={n} className={wrap && lines.length === 1 ? "line-clamp-2" : "block truncate"}>
           {l}{n < lines.length - 1 && " "}
         </span>
       ))}
@@ -264,4 +265,6 @@ export function Skeleton({ className = "" }: { className?: string }) {
 }
 
 // Same grid for the collection and its loading skeleton
-export const CAR_GRID = "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4";
+export const CAR_GRID = "grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4";
+// The pegboard behind that grid: edge to edge on phones, a panel on bigger screens
+export const PEG_WALL = "pegboard -mx-4 px-4 pb-8 pt-5 sm:mx-0 sm:rounded-2xl sm:border sm:border-line sm:p-6 sm:pb-8";

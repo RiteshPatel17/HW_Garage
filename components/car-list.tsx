@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { changeQuantity } from "@/app/(app)/actions";
 import { CONDITION_LABEL, formatMoney, subtitle, type Car, type Currency } from "@/lib/cars";
-import { CAR_GRID, CarImage, CarName, StatusBadge, TypeBadge } from "./ui";
+import { CAR_GRID, CarImage, CarName, PEG_WALL, StatusBadge, TypeBadge } from "./ui";
+import { PegCard } from "./peg-card";
 import { MinusIcon, PlusIcon } from "./icons";
 import { PendingButton } from "./pending-button";
 
@@ -14,40 +15,24 @@ function priceLine(c: Car, currency: Currency) {
 
 export function CarGrid({ cars, currency }: { cars: Car[]; currency: Currency }) {
   return (
-    <ul className={`${CAR_GRID} stagger`}>
-      {cars.map((c) => {
-        // Sellers want the asking / sold price at a glance; collectors don't need "Paid" on every card
-        const price = c.status === "in_collection" ? null : priceLine(c, currency);
-        return (
-          <li key={c.id}>
-            <Link
-              href={`/cars/${c.id}`}
-              className="card card-hover group block h-full overflow-hidden"
-            >
-              <div className="relative">
-                <div className="overflow-hidden">
-                  <CarImage src={c.photo_url} alt={c.name} className="aspect-[4/3] w-full transition-transform duration-500 ease-out group-hover:scale-105" />
-                </div>
-                {c.quantity > 1 && (
-                  <span className="absolute right-2 top-2 rounded-full bg-bg/85 px-2 py-0.5 text-xs font-medium tabular-nums backdrop-blur">
-                    ×{c.quantity}
-                  </span>
-                )}
-              </div>
-              <div className="p-3 sm:p-4">
-                <CarName name={c.name} className="font-medium" />
-                <p className="truncate text-sm text-muted">{subtitle(c) || CONDITION_LABEL[c.condition]}</p>
-                {price && <p className="mt-1 truncate text-sm font-medium tabular-nums">{price}</p>}
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {c.status !== "in_collection" && <StatusBadge status={c.status} />}
-                  <TypeBadge type={c.type} />
-                </div>
-              </div>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <div className={PEG_WALL}>
+      <ul className={`${CAR_GRID} stagger`}>
+        {cars.map((c) => {
+          // Sellers want the asking / sold price at a glance; collectors don't need "Paid" on every card
+          const price = c.status === "in_collection" ? null : priceLine(c, currency);
+          return (
+            <PegCard key={c.id} car={c} href={`/cars/${c.id}`} details={subtitle(c) || CONDITION_LABEL[c.condition]}>
+              {price && <span className="mt-1 block truncate text-sm font-semibold tabular-nums">{price}</span>}
+              {c.status !== "in_collection" && (
+                <span className="mt-auto pt-2.5">
+                  <StatusBadge status={c.status} />
+                </span>
+              )}
+            </PegCard>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

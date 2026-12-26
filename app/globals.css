@@ -10,43 +10,90 @@
    --------------------------------------------------------------- */
 :root,
 [data-theme="dark"] {
-  --bg: #0b0b0c;
-  --surface: #131315;
-  --raised: #1b1b1e;
-  --line: #26262b;
-  --fg: #f4f4f5;
-  --muted: #a1a1aa;
-  --subtle: #8b8b94;
-  --accent: #f97316;
-  --accent-fg: #0b0b0c;
-  --accent-soft: rgb(249 115 22 / 0.14);
-  --ok: #4ade80;
-  --ok-soft: rgb(74 222 128 / 0.12);
-  --info: #60a5fa;
-  --info-soft: rgb(96 165 250 / 0.12);
-  --danger: #f87171;
-  --danger-soft: rgb(248 113 113 / 0.12);
+  /* Painted pegboard: teal wall, darker teal panels, orange from the logo */
+  --bg: #143c3b;
+  --surface: #0f302f;
+  --raised: #1b4a48;
+  --line: #35625f;
+  --fg: #f4faf8;
+  --muted: #b4cfcb;
+  --subtle: #a3c0bc;
+  --accent: #ff9857;
+  --accent-fg: #1c0d04;
+  --accent-soft: rgb(255 107 26 / 0.14);
+  --ok: #6ee7a0;
+  --ok-soft: rgb(110 231 160 / 0.12);
+  --info: #93c5fd;
+  --info-soft: rgb(147 197 253 / 0.12);
+  --danger: #fda4a4;
+  --danger-soft: rgb(253 164 164 / 0.12);
+  --hole: #0c2928;
+  --hook: #c8d2d0;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #fafafa;
+  --bg: #f6f8f6;
   --surface: #ffffff;
-  --raised: #f4f4f5;
-  --line: #e4e4e7;
-  --fg: #18181b;
-  --muted: #52525b;
-  --subtle: #6b6b74;
-  --accent: #c2410c;
+  --raised: #e4eeec;
+  --line: #c5d4d1;
+  --fg: #10292b;
+  --muted: #46605f;
+  --subtle: #546c6a;
+  --accent: #b03c00;
   --accent-fg: #ffffff;
-  --accent-soft: rgb(194 65 12 / 0.07);
-  --ok: #15803d;
-  --ok-soft: rgb(21 128 61 / 0.07);
-  --info: #2563eb;
-  --info-soft: rgb(37 99 235 / 0.07);
+  --accent-soft: rgb(176 60 0 / 0.07);
+  --ok: #166534;
+  --ok-soft: rgb(22 101 52 / 0.08);
+  --info: #1d4ed8;
+  --info-soft: rgb(29 78 216 / 0.07);
   --danger: #b91c1c;
   --danger-soft: rgb(185 28 28 / 0.08);
+  --hole: #d3d9d5;
+  --hook: #8b9794;
   color-scheme: light;
+}
+
+/* Logo orange for big solid areas (top bar, main buttons); the same in both themes.
+   --accent is its readable-as-text version. */
+:root {
+  --brand: #ff6b1a;
+  --brand-fg: #1c0d04;
+  /* the page's own colours, so menus opened from the orange bar can switch back to them */
+  --page-bg: var(--bg);
+  --page-raised: var(--raised);
+  --page-line: var(--line);
+  --page-fg: var(--fg);
+  --page-muted: var(--muted);
+  --page-subtle: var(--subtle);
+  --page-accent: var(--accent);
+  --page-accent-fg: var(--accent-fg);
+  --page-accent-soft: var(--accent-soft);
+}
+/* Everything inside the orange bar: dark text and dark buttons */
+.on-brand {
+  --bg: var(--brand);
+  --raised: rgb(28 13 4 / 0.12);
+  --line: rgb(28 13 4 / 0.25);
+  --fg: var(--brand-fg);
+  --muted: var(--brand-fg);
+  --accent: var(--brand-fg);
+  --accent-fg: #ffffff;
+  background: var(--brand);
+  color: var(--fg);
+}
+/* A menu opened from the bar: back to the page's colours */
+.off-brand {
+  --bg: var(--page-bg);
+  --raised: var(--page-raised);
+  --line: var(--page-line);
+  --fg: var(--page-fg);
+  --muted: var(--page-muted);
+  --subtle: var(--page-subtle);
+  --accent: var(--page-accent);
+  --accent-fg: var(--page-accent-fg);
+  --accent-soft: var(--page-accent-soft);
+  color: var(--fg);
 }
 
 @theme inline {
@@ -66,7 +113,10 @@
   --color-info-soft: var(--info-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: var(--font-geist-sans);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --font-sans: var(--font-barlow);
+  --font-display: var(--font-barlow-condensed);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -124,8 +174,7 @@ body::before {
       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
   }
   .btn-primary {
-    @apply relative overflow-hidden bg-accent text-accent-fg shadow-[0_6px_20px_-8px_var(--accent)] hover:opacity-95
-      hover:shadow-[0_10px_28px_-8px_var(--accent)];
+    @apply relative overflow-hidden bg-brand font-semibold text-brand-fg shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)] hover:opacity-95;
   }
   /* A streak of light sweeps across primary buttons on hover */
   .btn-primary::after {
@@ -161,6 +210,107 @@ body::before {
     @apply transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-subtle
       hover:shadow-[0_12px_30px_-14px_rgb(0_0_0/0.5)] active:translate-y-0;
   }
+}
+
+/* ---------- Peg wall (components/peg-card.tsx) ----------
+   The wall is a pegboard; each car is a store card hanging from a hook. */
+.pegboard {
+  background: radial-gradient(circle, var(--hole) 0 3px, transparent 3.6px) 0 0 / 26px 26px var(--bg);
+}
+.peg {
+  position: relative;
+  padding-top: 13px;
+}
+/* The hook, in front of the card's slot. It stays still while the card sways. */
+.peg::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 3px);
+  top: 0;
+  z-index: 1;
+  width: 6px;
+  height: 27px;
+  border-radius: 3px;
+  background: var(--hook);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+.peg-hang {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  transform-origin: 50% 8px;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.peg-face {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.2), 3px 7px 9px -3px rgb(0 0 0 / 0.35);
+}
+.peg-strip {
+  position: relative;
+  display: flex;
+  height: 38px;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 10px 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* The slot the hook goes through */
+.peg-strip::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 15px);
+  top: 7px;
+  width: 30px;
+  height: 9px;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 0.45);
+}
+/* Spare copies behind the card */
+.peg-spare {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9px;
+  background: #e8eeec;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.13);
+  transform: translate(4px, 4px);
+}
+.peg-spare + .peg-spare {
+  z-index: -2;
+  transform: translate(8px, 8px);
+}
+@keyframes peg-sway {
+  20% { transform: rotate(-1.8deg); }
+  45% { transform: rotate(1.2deg); }
+  70% { transform: rotate(-0.6deg); }
+}
+a.peg-hang:active {
+  transform: rotate(-2deg);
+}
+a.peg-hang:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.peg-hang:hover {
+    animation: peg-sway 0.75s ease-in-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  a.peg-hang { animation: none !important; transform: none !important; }
 }
 
 /* ---------- Motion ---------- */
@@ -246,7 +396,7 @@ body::before {
 
 /* Expanding circle used when entering the app from the landing page */
 .portal {
-  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--accent);
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--brand);
   clip-path: circle(var(--r, 0px) at var(--x, 50%) var(--y, 50%));
   transition: clip-path 0.7s cubic-bezier(0.7, 0, 0.3, 1);
 }

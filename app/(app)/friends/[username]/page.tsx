@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { CONDITION_LABEL, PRIORITY_LABEL, formatMoney, subtitle, type Currency } from "@/lib/cars";
 import { getGarage, type SharedCar, type SharedWish } from "@/lib/sharing-data";
-import { Avatar, BackLink, CAR_GRID, CarImage, CarName, StatusBadge, TypeBadge } from "@/components/ui";
+import { Avatar, BackLink, CAR_GRID, CarName, PEG_WALL, StatusBadge, TypeBadge } from "@/components/ui";
+import { PegCard } from "@/components/peg-card";
 
 export const metadata: Metadata = { title: "Garage" };
 
@@ -59,7 +60,7 @@ export default async function GaragePage({ params }: PageProps<"/friends/[userna
       <header className="mb-8 flex items-center gap-4">
         <Avatar user={garage} size={72} />
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">@{garage.username}</h1>
+          <h1 className="truncate font-display text-3xl font-bold leading-tight sm:text-4xl">@{garage.username}</h1>
           {garage.name && <p className="truncate text-muted">{garage.name}</p>}
           {matches.length > 0 && <p className="mt-1 text-sm font-medium text-accent first-letter:uppercase">{matches.join(", ")}</p>}
         </div>
@@ -120,37 +121,26 @@ function Cars({ title, cars, currency, tradeWith }: CarsProps) {
   if (!cars.length) return null;
   return (
     <Section title={title} count={cars.length}>
-      <ul className={CAR_GRID}>
-        {cars.map((c) => (
-          <li key={c.id} className="card flex flex-col overflow-hidden">
-            <div className="relative">
-              <CarImage src={c.photo_url} alt={c.name} className="aspect-[4/3] w-full" />
-              {c.quantity > 1 && (
-                <span className="absolute right-2 top-2 rounded-full bg-bg/85 px-2 py-0.5 text-xs font-medium tabular-nums backdrop-blur">
-                  ×{c.quantity}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-1 flex-col p-3 sm:p-4">
-              <CarName name={c.name} className="font-medium" />
-              <p className="truncate text-sm text-muted">{[subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ")}</p>
-              {c.asking_price != null && <p className="mt-1 text-sm font-medium tabular-nums">{formatMoney(c.asking_price, currency)}</p>}
-              <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden">
+      <div className={PEG_WALL}>
+        <ul className={CAR_GRID}>
+          {cars.map((c) => (
+            <PegCard key={c.id} car={c} details={[subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ")}>
+              {c.asking_price != null && <span className="mt-1 block text-sm font-semibold tabular-nums">{formatMoney(c.asking_price, currency)}</span>}
+              <span className="mt-2.5 flex flex-wrap gap-1.5 empty:hidden">
                 {c.wanted && <Match>On your wishlist</Match>}
                 {c.status !== "in_collection" && <StatusBadge status={c.status} />}
-                <TypeBadge type={c.type} />
-              </div>
+              </span>
               {tradeWith && (
-                <div className="mt-auto pt-3">
+                <span className="mt-auto pt-3">
                   <Link href={`/trades/new?with=${tradeWith}&get=${c.id}`} className="btn btn-ghost h-11 w-full" prefetch={false}>
                     Offer trade<span className="sr-only"> for {c.name}</span>
                   </Link>
-                </div>
+                </span>
               )}
-            </div>
-          </li>
-        ))}
-      </ul>
+            </PegCard>
+          ))}
+        </ul>
+      </div>
     </Section>
   );
 }

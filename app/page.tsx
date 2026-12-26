@@ -43,12 +43,12 @@ export default function Home() {
         <div className="anim-drive-in mb-6 w-full max-w-md sm:max-w-lg">
           <DriftCar className="w-full" />
         </div>
-        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-6xl">
+        <h1 className="max-w-2xl font-display text-5xl font-bold leading-none sm:text-7xl">
           <span className="anim-rise inline-block" style={delay(350)}>
             Your Hot Wheels,
           </span>
           <br />
-          <span className="anim-rise inline-block bg-gradient-to-r from-muted via-fg to-muted bg-clip-text text-transparent" style={delay(480)}>
+          <span className="anim-rise inline-block pb-[0.15em] bg-gradient-to-r from-muted via-fg to-muted bg-clip-text text-transparent" style={delay(480)}>
             all in one garage.
           </span>
         </h1>

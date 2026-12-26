@@ -1,7 +1,7 @@
 // Loading placeholders shaped like the real pages, so nothing jumps when the data arrives.
 // Used by each route's loading.tsx (shown instantly on tap) and by in-page <Suspense> fallbacks.
 import type { ReactNode } from "react";
-import { CAR_GRID } from "./ui";
+import { CAR_GRID, PEG_WALL } from "./ui";
 
 // One grey bar; size and shape come from className
 export function Bar({ className = "" }: { className?: string }) {
@@ -81,17 +81,21 @@ export function DashboardSkeleton() {
 export function CarGridSkeleton({ count = 8 }: { count?: number }) {
   return (
     <Loading label="cars">
-      <div className={CAR_GRID}>
-        {Array.from({ length: count }, (_, i) => (
-          <div key={i} className="card overflow-hidden">
-            <Bar className="aspect-[4/3] w-full rounded-none" />
-            <div className="space-y-2 p-3 sm:p-4">
-              <Bar className="h-4 w-4/5" />
-              <Bar className="h-3.5 w-3/5" />
-              <Bar className="mt-3 h-6 w-20 rounded-full" />
+      <div className={PEG_WALL}>
+        <div className={CAR_GRID}>
+          {Array.from({ length: count }, (_, i) => (
+            <div key={i} className="peg">
+              <div data-theme="light" className="peg-face">
+                <Bar className="h-[38px] w-full rounded-none" />
+                <div className="aspect-[4/3] w-full" />
+                <div className="space-y-2 p-3 sm:p-4">
+                  <Bar className="h-4 w-4/5" />
+                  <Bar className="h-3.5 w-3/5" />
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </Loading>
   );

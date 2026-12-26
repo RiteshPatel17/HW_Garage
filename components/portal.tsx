@@ -16,7 +16,7 @@ export function Portal({ mode, x, y }: { mode: "open" | "close"; x?: number; y?:
 
   return (
     <div aria-hidden="true" className="portal" style={{ "--r": r, "--x": x == null ? "50%" : `${x}px`, "--y": y == null ? "50%" : `${y}px` } as React.CSSProperties}>
-      <span className={`flex size-16 items-center justify-center rounded-2xl bg-accent-fg text-xl font-bold text-accent ${mode === "open" ? "anim-spin-in" : ""}`}>
+      <span className={`flex size-16 items-center justify-center rounded-2xl bg-brand-fg text-xl font-bold text-brand ${mode === "open" ? "anim-spin-in" : ""}`}>
         HW
       </span>
     </div>

@@ -21,10 +21,12 @@ const links = [
 ];
 
 // Small count on a link when something is waiting there (friend requests, trade offers)
-function CountBadge({ count = 0 }: { count?: number }) {
+function CountBadge({ count = 0, onDark }: { count?: number; onDark?: boolean }) {
   if (!count) return null;
   return (
-    <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold leading-5 text-accent-fg">
+    <span className={`ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold leading-5 ${
+        onDark ? "bg-brand text-brand-fg" : "bg-accent text-accent-fg"
+      }`}>
       {count > 9 ? "9+" : count}
       <span className="sr-only"> waiting</span>
     </span>
@@ -75,24 +77,24 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
+    <header className="on-brand sticky top-0 z-40">
       <div ref={menuRef} className="mx-auto max-w-6xl px-4 sm:px-6">
         <nav className="flex h-16 items-center gap-6" aria-label="Main">
           <Logo href="/dashboard" />
 
           {/* Desktop links */}
-          <ul className="hidden items-center gap-1 lg:flex">
+          <ul className="hidden self-stretch lg:flex">
             {links.map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
                   aria-current={isActive(pathname, l.href) ? "page" : undefined}
-                  className={`relative rounded-lg px-3 py-2 text-sm font-medium transition-colors after:absolute after:inset-x-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-accent after:transition-transform after:duration-300 ${
-                    isActive(pathname, l.href) ? "text-fg after:scale-x-100" : "text-muted after:scale-x-0 hover:bg-raised hover:text-fg"
+                  className={`flex h-full items-center px-3.5 font-semibold transition-colors ${
+                    isActive(pathname, l.href) ? "bg-brand-fg text-white" : "hover:bg-raised"
                   }`}
                 >
                   {l.label}
-                  <CountBadge count={badges[l.href]} />
+                  <CountBadge count={badges[l.href]} onDark={isActive(pathname, l.href)} />
                 </Link>
               </li>
             ))}
@@ -100,7 +102,7 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
 
           <div className="ml-auto flex items-center gap-1">
             <Magnetic className="mr-2 hidden lg:inline-flex">
-              <Link href="/cars/new" className="btn btn-primary h-10">
+              <Link href="/cars/new" className="btn h-10 bg-accent font-semibold text-accent-fg">
                 <PlusIcon width={18} height={18} />
                 <span>Add car</span>
               </Link>
@@ -121,7 +123,7 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
                 <Avatar user={user} />
               </button>
               {userOpen && (
-                <div id="account-menu" className="card anim-pop-in absolute right-0 mt-2 w-60 p-1.5 shadow-xl">
+                <div id="account-menu" className="off-brand card anim-pop-in absolute right-0 mt-2 w-60 p-1.5 shadow-xl">
                   <div className="px-3 py-2.5">
                     <p className="truncate text-sm font-medium">{user?.username ? `@${user.username}` : user?.name}</p>
                     <p className="truncate text-xs text-subtle">{user?.email}</p>
@@ -156,7 +158,7 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
         <div
           id="mobile-menu"
           hidden={!menuOpen}
-          className="anim-pop-in border-t border-line pb-4 pt-2 [transform-origin:top] lg:hidden"
+          className="off-brand anim-pop-in -mx-4 border-b border-line bg-bg px-4 pb-4 pt-2 shadow-xl [transform-origin:top] sm:-mx-6 sm:px-6 lg:hidden"
         >
           <ul className="flex flex-col">
             {[...links, { href: "/profile", label: "Profile" }].map((l) => (
@@ -196,7 +198,7 @@ export function AddFab() {
     <Link
       href="/cars/new"
       aria-label="Add car"
-      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-30 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-fg shadow-[0_10px_30px_-8px_var(--accent)] transition-transform hover:scale-105 active:scale-95 lg:hidden"
+      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-30 flex size-14 items-center justify-center rounded-2xl bg-brand text-brand-fg shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)] transition-transform hover:scale-105 active:scale-95 lg:hidden"
     >
       <PlusIcon width={26} height={26} strokeWidth={2.2} />
     </Link>
@@ -206,7 +208,7 @@ export function AddFab() {
 // Shown for a split second while the user loads (no URL hooks, so it can prerender)
 export function NavbarSkeleton() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
+    <header className="on-brand sticky top-0 z-40">
       <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6">
         <Logo href="/dashboard" />
       </div>

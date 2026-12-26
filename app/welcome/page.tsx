@@ -17,7 +17,7 @@ export default async function WelcomePage() {
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:py-14">
       <Logo />
       <div className="anim-rise mt-8">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Set up your garage</h1>
+        <h1 className="font-display text-3xl font-bold leading-none sm:text-4xl">Set up your garage</h1>
         <p className="mt-2 text-muted">
           Pick a username so other collectors can find you, and a car to show next to it.
         </p>

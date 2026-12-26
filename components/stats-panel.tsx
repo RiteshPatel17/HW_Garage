@@ -90,7 +90,7 @@ export function StatsPanel({ stats }: { stats: Stat[] }) {
                 <>
                   <p className="text-sm text-muted">{s.label}</p>
                   {/* Hidden = the amount isn't on the page at all (not just blurred), so it can't be read over a shoulder */}
-                  <p key={hidden ? "hidden" : "shown"} className="anim-rise mt-2 truncate text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+                  <p key={hidden ? "hidden" : "shown"} className="anim-rise mt-2 truncate font-display text-3xl font-bold leading-tight tabular-nums sm:text-4xl">
                     {hidden ? (
                       <span aria-label="Hidden" className="tracking-widest text-subtle">
                         ••••
