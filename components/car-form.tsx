@@ -194,15 +194,17 @@ export function CarForm({
     setImageSource("upload");
   }
 
-  // No photo: look the car up on the wiki by the name typed so far
+  // Look the car up on the wiki by its toy number (that exact release), else by the name typed so far
   const [finding, setFinding] = useState(false);
   async function findPhoto(e: React.MouseEvent<HTMLButtonElement>) {
-    const name = (e.currentTarget.form?.elements.namedItem("name") as HTMLInputElement | null)?.value.trim();
+    const field = (k: string) => (e.currentTarget.form?.elements.namedItem(k) as HTMLInputElement | null)?.value.trim() ?? "";
+    const name = field("name");
+    const toy = field("toy_number");
     setUploadError("");
     if (!name) return setUploadError("Type the car's name first, then search.");
     setFinding(true);
     try {
-      const res = await fetch(`/api/catalog/photo?name=${encodeURIComponent(name)}`);
+      const res = await fetch(`/api/catalog/photo?${new URLSearchParams({ name, toy })}`);
       const body = (await res.json()) as { photo?: string | null; error?: string };
       if (!res.ok) return setUploadError(body.error ?? "Couldn't search right now.");
       if (!body.photo) return setUploadError(`No photo found for "${name}". Try the model name, or add your own.`);
@@ -245,12 +247,10 @@ export function CarForm({
               <CameraIcon width={18} height={18} />
               {uploading ? "Uploading…" : photo ? "Change photo" : "Add photo"}
             </button>
-            {!photo && (
-              <button type="button" onClick={findPhoto} disabled={finding} className="btn btn-ghost">
-                <SearchIcon width={18} height={18} />
-                {finding ? "Searching…" : "Find on wiki"}
-              </button>
-            )}
+            <button type="button" onClick={findPhoto} disabled={finding} className="btn btn-ghost">
+              <SearchIcon width={18} height={18} />
+              {finding ? "Searching…" : "Find on wiki"}
+            </button>
             {photo && (
               <button
                 type="button"

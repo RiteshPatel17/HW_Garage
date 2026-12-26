@@ -86,7 +86,7 @@ export const isPlaceholderImage = (name: string) =>
   /image[_ ]?not[_ ]?available|no[_ ]?image|noimage|placeholder|sketch|drawing|blueprint/i.test(name);
 
 // Best photo from the photo cells: a loose (landscape) photo first, else a carded (portrait) one.
-// Placeholders don't count; cars left without a loose photo get their casting's photo later.
+// Placeholders don't count; cars left without any photo get their casting's photo later.
 function images(...cellsToTry: (string | undefined)[]) {
   let card: string | null = null;
   for (const cell of cellsToTry) {
@@ -105,14 +105,14 @@ function images(...cellsToTry: (string | undefined)[]) {
   return card ? { ...sized(card), photoSource: "card" as const } : { thumb: null, photo: null, photoSource: null };
 }
 
-// Cars with no loose photo of their own: use the main photo of the casting's wiki page
+// Cars with no photo of their own, loose or carded (a carded one has the right colour): use the main photo of the casting's wiki page
 // ("Geoterra", "Mod Rod"). One batched query per 50 cars; a failure just leaves them as they were.
 async function fillModelPhotos(list: CatalogCar[]) {
   // 2-packs without a photo of the package: look up each car, then show the two together
   const packs = list.filter((c) => c.pair && c.photoSource !== "release");
   const cars = [...list.filter((c) => !c.pair), ...packs.flatMap((c) => c.pair!)];
   const titleOf = (c: CatalogCar) => (c.wikiUrl ? decodeURIComponent(c.wikiUrl.split("/wiki/")[1] ?? "").replace(/_/g, " ") : "");
-  const need = cars.filter((c) => c.photoSource !== "release" && titleOf(c));
+  const need = cars.filter((c) => !c.photoSource && titleOf(c));
   const titles = [...new Set(need.map(titleOf))];
   const found = new Map<string, string>();
   try {
@@ -443,6 +443,13 @@ export async function fetchYear(year: number, photos = true): Promise<CatalogCar
     car.caseLetter = (toy && caseMaps.map((m) => m.get(toy)).find(Boolean)) || null;
   }
   return sortCars(photos ? await fillModelPhotos(cars) : cars);
+}
+
+// The photo of the exact release with this toy number, or null
+export async function findReleasePhoto(code: string, name: string): Promise<string | null> {
+  const cars = await findByToyNumber(code);
+  const same = cars.find((c) => c.name.toLowerCase() === name.toLowerCase());
+  return (same ?? cars[0])?.photo ?? null;
 }
 
 // A loose photo for a car typed in by hand: the main photo of the best-matching wiki page
