@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { CloseIcon, MenuIcon, PlusIcon, UserIcon } from "./icons";
+import { use, useEffect, useRef, useState } from "react";
+import { CloseIcon, FlagIcon, GridIcon, HeartIcon, HomeIcon, MenuIcon, PlusIcon, TradeIcon, UserIcon } from "./icons";
+import { SignUpButton, useGuest } from "./guest";
+import { startTour } from "./tour";
 import { ThemeToggle } from "./theme";
 import { Magnetic } from "./magnetic";
 import { Avatar, Logo, SignOutButton, type NavUser } from "./ui";
@@ -63,6 +65,7 @@ function useDismiss(open: boolean, close: () => void) {
 
 export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: Record<string, number> }) {
   const pathname = usePathname();
+  const guest = useGuest();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [menuRef, menuButtonRef] = useDismiss(menuOpen, () => setMenuOpen(false));
@@ -109,8 +112,10 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
             </Magnetic>
             <ThemeToggle />
 
+            {guest && <SignUpButton className="btn ml-1 border border-current font-semibold hover:bg-raised" />}
+
             {/* Desktop avatar dropdown */}
-            <div ref={accountRef} className="relative hidden lg:block">
+            <div ref={accountRef} className={guest ? "hidden" : "relative hidden lg:block"}>
               <button
                 ref={accountButtonRef}
                 type="button"
@@ -132,6 +137,16 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
                   <Link href="/profile" className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg">
                     <UserIcon width={18} height={18} /> Profile
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserOpen(false);
+                      startTour();
+                    }}
+                    className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg"
+                  >
+                    <FlagIcon width={18} height={18} /> Take the tour
+                  </button>
                   <SignOutButton
                     className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg"
                   />
@@ -161,7 +176,7 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
           className="off-brand anim-pop-in -mx-4 border-b border-line bg-bg px-4 pb-4 pt-2 shadow-xl [transform-origin:top] sm:-mx-6 sm:px-6 lg:hidden"
         >
           <ul className="flex flex-col">
-            {[...links, { href: "/profile", label: "Profile" }].map((l) => (
+            {[...links, ...(guest ? [] : [{ href: "/profile", label: "Profile" }])].map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
@@ -175,33 +190,80 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
                 </Link>
               </li>
             ))}
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  startTour();
+                }}
+                className="flex h-12 w-full items-center rounded-xl px-3 text-base font-medium text-muted"
+              >
+                Take the tour
+              </button>
+            </li>
           </ul>
-          <div className="mt-2 flex items-center gap-3 border-t border-line px-3 pt-4">
-            <Avatar user={user} size={36} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{user?.username ? `@${user.username}` : user?.name}</p>
-              <p className="truncate text-xs text-subtle">{user?.email}</p>
+          {!guest && (
+            <div className="mt-2 flex items-center gap-3 border-t border-line px-3 pt-4">
+              <Avatar user={user} size={36} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{user?.username ? `@${user.username}` : user?.name}</p>
+                <p className="truncate text-xs text-subtle">{user?.email}</p>
+              </div>
+              <SignOutButton icon={false} />
             </div>
-            <SignOutButton icon={false} />
-          </div>
+          )}
         </div>
       </div>
     </header>
   );
 }
 
-// Floating "+" button for quick Add Car on phones
-export function AddFab() {
+const tabs = [
+  { href: "/dashboard", label: "Home", icon: HomeIcon },
+  { href: "/collection", label: "Collection", icon: GridIcon },
+  { href: "/cars/new", label: "Add", icon: PlusIcon },
+  { href: "/wishlist", label: "Wishlist", icon: HeartIcon },
+  { href: "/trades", label: "Trades", icon: TradeIcon },
+];
+
+// Phones: the main pages within reach of a thumb. The menu button still has everything.
+export function BottomTabs({ waiting }: { waiting: Promise<number> }) {
   const pathname = usePathname();
-  if (pathname.startsWith("/cars") || pathname === "/trades/new") return null; // these have their own big button
+  const trades = use(waiting);
+  // A car's page and new offers have their own bar with a button down there
+  if (pathname === "/trades/new" || (pathname.startsWith("/cars/") && pathname !== "/cars/new")) return null;
   return (
-    <Link
-      href="/cars/new"
-      aria-label="Add car"
-      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-30 flex size-14 items-center justify-center rounded-2xl bg-brand text-brand-fg shadow-[0_10px_24px_-8px_rgb(0_0_0/0.6)] transition-transform hover:scale-105 active:scale-95 lg:hidden"
-    >
-      <PlusIcon width={26} height={26} strokeWidth={2.2} />
-    </Link>
+    <nav aria-label="Main pages" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
+        {tabs.map(({ href, label, icon: Icon }) => {
+          const active = isActive(pathname, href);
+          const add = href === "/cars/new";
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-transform duration-100 active:scale-95 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+                  active ? "text-accent" : "text-muted"
+                }`}
+              >
+                <span className={`relative flex h-8 items-center justify-center rounded-lg ${add ? "w-12 bg-brand text-brand-fg" : "w-8"}`}>
+                  <Icon width={22} height={22} strokeWidth={add ? 2.4 : 1.9} />
+                  {href === "/trades" && trades > 0 && (
+                    <span className="absolute -right-1.5 -top-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-[11px] leading-4 text-accent-fg">
+                      {trades > 9 ? "9+" : trades}
+                      <span className="sr-only"> waiting</span>
+                    </span>
+                  )}
+                </span>
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 

@@ -60,7 +60,8 @@ export function DashboardSkeleton() {
   return (
     <Loading label="your garage">
       <HeaderSkeleton />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Bar className="showroom h-[19rem] rounded-none sm:h-[21rem] sm:rounded-2xl" />
+      <div className="mt-20 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="card p-4 sm:p-5">
             <Bar className="h-4 w-16" />
@@ -69,12 +70,22 @@ export function DashboardSkeleton() {
           </div>
         ))}
       </div>
-      <div className="mt-10 mb-3 flex justify-between">
-        <Bar className="h-5 w-36" />
-        <Bar className="h-4 w-14" />
-      </div>
-      <RowsCard />
+      <SetSkeleton />
     </Loading>
+  );
+}
+
+export function SetSkeleton() {
+  return (
+    <div className="mt-10" aria-hidden="true">
+      <Bar className="h-8 w-56" />
+      <Bar className="mt-12 h-4 w-full" />
+      <div className="mt-6 grid grid-cols-5 gap-2 sm:gap-4">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Bar key={i} className="h-16 sm:h-28" />
+        ))}
+      </div>
+    </div>
   );
 }
 

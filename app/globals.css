@@ -313,6 +313,302 @@ a.peg-hang:focus-visible {
   a.peg-hang { animation: none !important; transform: none !important; }
 }
 
+/* ---------- Sheet (components/sheet.tsx): quick card and sign-up ---------- */
+.sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: none;
+  color: var(--fg);
+}
+.sheet[open] {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+}
+.sheet::backdrop {
+  background: rgb(4 16 15 / 0.72);
+  animation: fade 0.18s ease-out;
+}
+.sheet-panel {
+  position: relative;
+  width: 100%;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px 16px 0 0;
+  background: var(--surface);
+  color: var(--fg);
+  padding-bottom: env(safe-area-inset-bottom);
+  transform-origin: 0 0;
+}
+@media (min-width: 640px) {
+  .sheet[open] { align-items: center; }
+  .sheet-panel { width: 460px; border-radius: 14px; }
+}
+.sheet-close {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--fg);
+}
+.sheet-panel > .peg-strip ~ .sheet-close { top: 62px; }
+.sheet-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse) {
+  html:has(dialog.sheet[open]) { overflow: hidden; }
+}
+@keyframes fade { from { opacity: 0; } }
+
+/* Press and hold: the red fills up while held */
+.hold {
+  position: relative;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fbe3df;
+  color: #8e1d10;
+  font-size: 14px;
+  font-weight: 600;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #b3261a;
+  color: #fff;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.2s ease-out;
+}
+.hold[data-holding] span { clip-path: inset(0); transition: clip-path var(--hold) linear; }
+.hold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Message at the bottom (components/toaster.tsx) ---------- */
+.toast-spot {
+  position: fixed;
+  inset: auto 12px calc(76px + env(safe-area-inset-bottom)) 12px;
+  z-index: 50;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  width: min(100%, 420px);
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #0a1f20;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2), 0 12px 24px -8px rgb(0 0 0 / 0.65);
+  pointer-events: auto;
+  animation: toast-in 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(24px); } }
+@media (min-width: 1024px) {
+  .toast-spot { bottom: 24px; justify-items: end; right: 24px; }
+}
+
+/* ---------- Orange track: newest cars and finish the set ---------- */
+.track {
+  position: relative;
+  height: 17px;
+  overflow: hidden;
+  background: linear-gradient(#ffa066 0 3px, var(--brand) 3px 12px, #c9490a 12px);
+}
+.track::after {
+  content: "";
+  position: absolute;
+  inset: 3px 0 5px;
+  background: repeating-linear-gradient(90deg, #0000 0 118px, #c9490a 118px 120px, #2b6fd6 120px 142px, #c9490a 142px 144px);
+}
+.showroom {
+  position: relative;
+  margin-inline: -1rem;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--fg);
+}
+@media (min-width: 640px) {
+  .showroom { margin-inline: 0; border-radius: 16px; }
+}
+.lane {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.lane::-webkit-scrollbar { display: none; }
+.lane:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.lane > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }
+.lane-car {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 16px 0;
+}
+.lane-car:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; }
+.lane-name { display: block; min-width: 0; min-height: 7.5rem; padding-right: 104px; }
+/* The space a car has; it stands on the bottom edge, which is the track */
+.lane-photo {
+  container-type: size;
+  display: flex;
+  width: 100%;
+  height: 168px;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.lane-fit {
+  position: relative;
+  display: block;
+  width: min(92cqw, 100cqh * var(--car-ratio, 2.6), 520px);
+  aspect-ratio: var(--car-ratio, 2.6);
+}
+.lane-fit img {
+  position: absolute;
+  max-width: none;
+  left: calc(var(--img-l, 0) * 100%);
+  bottom: calc(var(--img-b, 0) * -100%);
+  width: calc(var(--img-w, 1) * 100%);
+  height: calc(var(--img-h, 1) * 100%);
+  transition: opacity 0.25s ease-out;
+}
+.lane-roll { animation: roll-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes roll-in { from { transform: translateX(-60%); } }
+.lane-arrows { position: absolute; right: 14px; top: 16px; display: flex; gap: 6px; }
+.lane-arrows button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 10px;
+  background: #10292b;
+  color: #fff;
+}
+.lane-arrows button:active { transform: scale(0.94); }
+.lane-arrows button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (min-width: 768px) {
+  .lane-car { display: grid; grid-template-columns: 1fr 1.25fr; align-items: end; gap: 24px; padding: 28px 40px 0; }
+  .lane-name { align-self: center; min-height: 0; padding: 0 0 64px; }
+  .lane-photo { height: 264px; }
+  .lane-arrows { top: auto; right: auto; bottom: 40px; left: 40px; }
+}
+.road { position: relative; margin: 6px 0 24px; padding-top: 31px; }
+.road-car { position: absolute; top: 4px; width: 70px; color: var(--fg); transition: left 0.9s cubic-bezier(0.77, 0, 0.175, 1); }
+.slot { position: relative; min-width: 0; padding-top: 14px; }
+.slot::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 2.5px);
+  top: 0;
+  z-index: 1;
+  width: 5px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--hook);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+}
+.slot-face { display: flex; width: 100%; height: 62px; align-items: center; justify-content: center; border-radius: 8px; padding-top: 10px; }
+.slot-empty { border: 2px dashed var(--line); transition: border-color 0.15s, background-color 0.15s; }
+.slot-btn { display: block; width: 100%; border-radius: 8px; transition: transform 0.12s ease-out; }
+.slot-btn:active { transform: scale(0.96); }
+.slot-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.slot-btn[aria-pressed="true"] .slot-empty { border-color: var(--accent); }
+@media (hover: hover) { .slot-btn:hover .slot-empty { border-color: var(--accent); background: var(--accent-soft); } }
+.slot-name {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 6px;
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (min-width: 640px) {
+  .slot-face { height: 112px; }
+  .slot-name { font-size: 15px; }
+}
+
+/* ---------- Trade wall (components/trades.tsx) ---------- */
+.peg-drop { animation: peg-drop 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes peg-drop {
+  0% { opacity: 0; transform: translateY(-46px); }
+  40% { opacity: 1; transform: none; }
+  60% { transform: rotate(-3deg); }
+  80% { transform: rotate(1.5deg); }
+}
+.tray { display: flex; gap: 10px; overflow-x: auto; margin-inline: -4px; padding: 10px 4px 6px; }
+.tray li { flex: none; }
+.tray button {
+  display: grid;
+  width: 108px;
+  height: 100%;
+  align-content: start;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  text-align: left;
+}
+.tray button[aria-pressed="true"], .tray button:focus-visible { outline: 3px solid var(--brand); }
+
+/* ---------- Tour (components/tour.tsx) ---------- */
+.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: none;
+  color: var(--fg);
+}
+.tour::backdrop { background: none; }
+/* The lit part: everything around it is dimmed by one big shadow */
+.tour-light {
+  position: absolute;
+  border-radius: 16px;
+  outline: 3px solid var(--brand);
+  box-shadow: 0 0 0 200vmax rgb(4 16 15 / 0.72);
+}
+.tour-card {
+  position: absolute;
+  width: min(100% - 1.5rem, 384px);
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 0 0 1px var(--line), 0 18px 40px -12px rgb(0 0 0 / 0.6);
+  animation: fade 0.2s ease-out;
+}
+
 /* ---------- Motion ---------- */
 @keyframes shine {
   0% { left: -50%; opacity: 0; }
@@ -421,8 +717,10 @@ a.peg-hang:focus-visible {
 .smoke-4 { animation-delay: -0.3s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .hold[data-holding] span { transition-duration: var(--hold) !important; } /* shows how long to hold, not decoration */
   .flame, .smoke, .anim-rise, .anim-pop-in, .anim-pop, .anim-spin-in, .anim-drive-in, .anim-page, .stagger > *, .hero-glow,
   .btn-primary:hover::after { animation: none !important; }
+  .lane-roll, .peg-drop, .toast, .tour-card, .sheet::backdrop { animation: none !important; }
   .streak { display: none; }
   body::before { animation: none; }
   .btn, .icon-btn, .card-hover { transform: none !important; }

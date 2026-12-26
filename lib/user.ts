@@ -1,9 +1,11 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isGuest } from "@/lib/guest";
 import type { NavUser } from "@/components/ui";
 
 // Signed-in user + profile, read once per request
 export const getNavUser = cache(async (): Promise<NavUser | null> => {
+  if (await isGuest()) return null;
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;

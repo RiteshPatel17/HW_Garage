@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { availableYears } from "@/lib/catalog";
 import { findLine } from "@/lib/catalog-lines";
 
+// Open to visitors too, so they can browse before signing up.
 // GET /api/catalog/years?line=car-culture -> years the wiki has a list for, newest first
 export async function GET(request: Request) {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
-
   const line = findLine(new URL(request.url).searchParams.get("line"));
   if (!line) return NextResponse.json({ error: "Unknown line." }, { status: 400 });
 

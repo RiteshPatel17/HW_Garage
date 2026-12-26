@@ -66,7 +66,7 @@ export function AddFriend() {
 
   return (
     <div>
-      <form onSubmit={search} className="flex gap-2">
+      <form onSubmit={search} data-ask="Sign up to add friends" className="flex gap-2">
         <div className="relative flex-1">
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-subtle">@</span>
           <input

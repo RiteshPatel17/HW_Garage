@@ -3,12 +3,20 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { MarkTradesSeen, TradeCard } from "@/components/trades";
 import { Avatar, EmptyState, PageHeader } from "@/components/ui";
-import { getTradeBadge, getTradeMatches, getTrades, type Trade, type TradeMatch } from "@/lib/trades";
+import { getCars } from "@/lib/data";
+import { getTradeBadge, getTradeMatches, getTrades, type Trade, type TradeCar, type TradeMatch } from "@/lib/trades";
 
 export const metadata: Metadata = { title: "Trades" };
 
 export default async function TradesPage() {
   const [trades, waiting] = await Promise.all([getTrades(), getTradeBadge()]);
+  // Cars you could offer instead, for answering an offer right on its card
+  const answering = Array.isArray(trades) && trades.some((t) => t.status === "pending" && !t.mine);
+  const mine: TradeCar[] = answering
+    ? (await getCars())
+        .filter((c) => c.status !== "sold" && c.quantity > 0)
+        .map(({ id, name, series, year, case_letter, type, condition, photo_url }) => ({ id, name, series, year, case_letter, type, condition, photo_url }))
+    : [];
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Trades" subtitle="Offer your cars for a friend's, then meet up and swap." />
@@ -21,7 +29,9 @@ export default async function TradesPage() {
       ) : (
         <div className="space-y-8">
           {waiting > 0 && <MarkTradesSeen />}
-          <Lists trades={trades} />
+          <div className="space-y-8" data-tour="trades">
+            <Lists trades={trades} mine={mine} />
+          </div>
           <Suspense>
             <Matches />
           </Suspense>
@@ -44,9 +54,9 @@ function Group({ title, count, children }: { title: string; count: number; child
   );
 }
 
-const cards = (list: Trade[]) => list.map((t) => <TradeCard key={t.id} trade={t} />);
+const cards = (list: Trade[], mine?: TradeCar[]) => list.map((t) => <TradeCard key={t.id} trade={t} mine={mine} />);
 
-function Lists({ trades }: { trades: Trade[] }) {
+function Lists({ trades, mine }: { trades: Trade[]; mine: TradeCar[] }) {
   const incoming = trades.filter((t) => t.status === "pending" && !t.mine);
   const agreed = trades.filter((t) => t.status === "accepted");
   const sent = trades.filter((t) => t.status === "pending" && t.mine);
@@ -62,7 +72,7 @@ function Lists({ trades }: { trades: Trade[] }) {
   return (
     <>
       <Group title="Offers for you" count={incoming.length}>
-        {cards(incoming)}
+        {cards(incoming, mine)}
       </Group>
       <Group title="Trade agreed" count={agreed.length}>
         {cards(agreed)}

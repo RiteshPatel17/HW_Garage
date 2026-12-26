@@ -3,6 +3,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, ownedCount, ownedKey, wishKey, type CatalogCar, type OwnedCounts, type WishIds } from "@/lib/catalog-lines";
 import { deleteWish, quickAddCar, quickAddWish } from "@/app/(app)/actions";
+import { askToAdd, askToSignUp, askToWish, useGuest } from "./guest";
 import { CameraIcon, CheckIcon, CloseIcon, HeartIcon, PlusIcon, SearchIcon } from "./icons";
 import { CarImage, CarName, TypeBadge, WikiLink } from "./ui";
 import { CatalogResultsSkeleton } from "./skeletons";
@@ -247,8 +248,10 @@ function QuickAdd({ car, count, onAdded }: { car: CatalogCar; count: number; onA
   const [added, setAdded] = useState(0);
   const [error, setError] = useState("");
   const saved = added > 0;
+  const guest = useGuest();
 
   function add() {
+    if (guest) return askToAdd({ ...catalogDefaults(car), line: car.line });
     setError("");
     start(async () => {
       const res = await quickAddCar({ ...catalogDefaults(car), line: car.line });
@@ -299,7 +302,9 @@ function WishButton({ car, wishId, onWish }: { car: CatalogCar; wishId: string |
   const on = wishId !== null;
   const label = error || (on ? `Remove ${car.name} from your wishlist` : `Add ${car.name} to your wishlist`);
 
+  const guest = useGuest();
   function toggle() {
+    if (guest) return askToWish(catalogDefaults(car));
     setError("");
     start(async () => {
       if (wishId) {
@@ -366,6 +371,7 @@ export function CatalogPicker({
   // Scan or type a toy number (the code by the J-hook, like HRW33) to find a car in any year
   const [lookup, setLookup] = useState<Lookup>({ status: "idle" });
   const fileRef = useRef<HTMLInputElement>(null);
+  const guest = useGuest();
 
   // Toy numbers first (back of the card); returns whether one matched
   async function findCodes(codes: string[]) {
@@ -417,6 +423,7 @@ export function CatalogPicker({
   }
 
   function findTyped(code: string) {
+    if (guest) return askToSignUp({ title: "Sign up to look up toy numbers" });
     findCodes([code.toUpperCase()]).catch((e: Error) => setLookup({ status: "error", message: e.message }));
   }
 
@@ -462,7 +469,7 @@ export function CatalogPicker({
   const filterLabel = activeCase ? `case ${activeCase}` : activeSeries;
 
   return (
-    <section aria-labelledby="catalog-title" className="card p-4 sm:p-6">
+    <section aria-labelledby="catalog-title" data-tour="catalog" className="card p-4 sm:p-6">
       <h2 id="catalog-title" className="font-semibold">
         Find your car
       </h2>
@@ -562,7 +569,11 @@ export function CatalogPicker({
           />
           <button
             type="button"
-            onClick={() => fileRef.current?.click()}
+            onClick={() =>
+              guest
+                ? askToSignUp({ title: "Sign up to scan cards", text: "Snap the card and we'll find the exact car for you." })
+                : fileRef.current?.click()
+            }
             disabled={lookup.status === "photo" || lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching"}
             title="Scan a card: the front, or the toy number on the back"
             className="icon-btn absolute right-1 top-1/2 -translate-y-1/2 hover:text-accent disabled:opacity-50"

@@ -3,7 +3,9 @@ import { after } from "next/server";
 import { fillMissingCaseLetters, getCarFacets, getCars } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { FilterBar } from "@/components/filter-bar";
-import { CarGrid, CarRows } from "@/components/car-list";
+import { CarRows } from "@/components/car-list";
+import { PegWall } from "@/components/peg-wall";
+import { isGuest } from "@/lib/guest";
 import { getCurrency } from "@/lib/currency";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { CarGridSkeleton, FilterBarSkeleton } from "@/components/skeletons";
@@ -25,9 +27,9 @@ export default function CollectionPage({ searchParams }: { searchParams: Params 
 }
 
 async function Filters() {
-  const [facets, supabase] = await Promise.all([getCarFacets(), createClient()]);
+  const [facets, supabase, guest] = await Promise.all([getCarFacets(), createClient(), isGuest()]);
   // Older mainline cars learn their case letter from the catalog, after this page is sent
-  after(() => fillMissingCaseLetters(supabase).catch((e) => console.error("fillMissingCaseLetters:", e)));
+  if (!guest) after(() => fillMissingCaseLetters(supabase).catch((e) => console.error("fillMissingCaseLetters:", e)));
   return <FilterBar facets={facets} />;
 }
 
@@ -42,7 +44,7 @@ async function Results({ searchParams }: { searchParams: Params }) {
     year: first(sp.year),
     case: first(sp.case),
   };
-  const [cars, currency] = await Promise.all([getCars(filters), getCurrency()]);
+  const [cars, currency, guest] = await Promise.all([getCars(filters), getCurrency(), isGuest()]);
   const filtered = Object.values(filters).some(Boolean);
 
   if (cars.length === 0) {
@@ -63,7 +65,7 @@ async function Results({ searchParams }: { searchParams: Params }) {
       <p className="mb-3 text-sm text-subtle">
         {cars.length} {cars.length === 1 ? "model" : "models"}
       </p>
-      {first(sp.view) === "list" ? <CarRows cars={cars} currency={currency} /> : <CarGrid cars={cars} currency={currency} />}
+      {first(sp.view) === "list" ? <CarRows cars={cars} currency={currency} guest={guest} /> : <PegWall cars={cars} currency={currency} />}
     </>
   );
 }

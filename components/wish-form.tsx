@@ -14,7 +14,7 @@ export function WishForm() {
   const v = state?.values;
 
   return (
-    <form action={action} className="card mb-6 p-3 sm:p-4">
+    <form action={action} data-adds="wish" className="card mb-6 p-3 sm:p-4">
       <div className="flex gap-2">
         <label htmlFor="wish-name" className="sr-only">
           Car you&apos;re looking for

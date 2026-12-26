@@ -1,5 +1,7 @@
 // Trade offers between friends, as the database functions return them (migrations/009_trades.sql)
 import { createClient } from "@/lib/supabase/server";
+import { isGuest } from "@/lib/guest";
+import { DEMO_TRADES } from "@/lib/demo";
 import type { Car } from "@/lib/cars";
 
 export const MAX_TRADE_CARS = 10; // each side; also enforced in the database
@@ -36,6 +38,7 @@ const person = (r: Row): Person => ({
 
 // null when trades aren't set up in the database yet (migration 009 not run)
 export async function getTrades(): Promise<Trade[] | null | "error"> {
+  if (await isGuest()) return DEMO_TRADES;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_trades");
   if (error) {
@@ -63,6 +66,7 @@ export async function getTrades(): Promise<Trade[] | null | "error"> {
 
 // Friends who have a car you want, or want one you have
 export async function getTradeMatches(): Promise<TradeMatch[]> {
+  if (await isGuest()) return [];
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("trade_matches");
   if (error) {
@@ -78,6 +82,7 @@ export async function getTradeMatches(): Promise<TradeMatch[]> {
 
 // Offers and news waiting for you, for the menu badge (0 if anything goes wrong)
 export async function getTradeBadge(): Promise<number> {
+  if (await isGuest()) return 0;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("trade_badge");
   return error ? 0 : Number(data) || 0;

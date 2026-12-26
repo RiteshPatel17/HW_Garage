@@ -1,12 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { CAR_TYPES, STATUSES, isUuid, toCaseLetter, type Car, type WishlistItem } from "@/lib/cars";
 import { FIRST_YEAR, caseLettersFor, latestYear } from "@/lib/catalog";
+import { isGuest } from "@/lib/guest";
+import { DEMO_WISHLIST, demoCars } from "@/lib/demo";
 import { ownedKey, wishKey, type OwnedCounts, type WishIds } from "@/lib/catalog-lines";
 
 export type CarFilters = { q?: string; status?: string; type?: string; year?: string; case?: string };
 
-// RLS already limits every query to the signed-in user's rows
+// RLS already limits every query to the signed-in user's rows. Visitors get the sample garage.
 export async function getCars(filters: CarFilters = {}) {
+  if (await isGuest()) return demoCars(filters);
   const supabase = await createClient();
   let query = supabase.from("cars").select("*").order("created_at", { ascending: false });
 
@@ -45,6 +48,7 @@ export async function getCar(id: string) {
 }
 
 export async function getWishlist() {
+  if (await isGuest()) return DEMO_WISHLIST;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("wishlist")
@@ -82,6 +86,7 @@ export type CarFacets = { years: number[]; cases: string[] };
 
 // The years and cases the user's own cars have, for the collection's filter menus
 export async function getCarFacets(): Promise<CarFacets> {
+  if (await isGuest()) return { years: [2026], cases: [] };
   const supabase = await createClient();
   let { data, error } = await supabase.from("cars").select("year, case_letter");
   if (error) {
@@ -123,9 +128,14 @@ export async function fillMissingCaseLetters(supabase: Awaited<ReturnType<typeof
 
 // Cars still in the garage (not sold), counted per release for the catalog's "you have N" bubbles
 export async function getOwnedCounts(): Promise<OwnedCounts> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("cars").select("name, year, toy_number, quantity").neq("status", "sold");
-  if (error) console.error("getOwnedCounts:", error.message);
+  let data: Pick<Car, "name" | "year" | "toy_number" | "quantity">[] | null;
+  if (await isGuest()) data = demoCars();
+  else {
+    const supabase = await createClient();
+    const res = await supabase.from("cars").select("name, year, toy_number, quantity").neq("status", "sold");
+    if (res.error) console.error("getOwnedCounts:", res.error.message);
+    data = res.data;
+  }
   const counts: OwnedCounts = {};
   for (const c of data ?? []) {
     const k = ownedKey({ name: c.name, year: c.year, toyNumber: c.toy_number });

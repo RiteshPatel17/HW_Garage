@@ -36,6 +36,11 @@ export default function PrivacyPage() {
       </ul>
       <p>We don&apos;t collect payment details, location, contacts or anything else we don&apos;t need.</p>
 
+      <p>
+        You can look around with sample cars without an account. Until you sign up, we only keep the basic logs listed
+        above.
+      </p>
+
       <H2>How we use it</H2>
       <p>
         Only to run the app for you: to sign you in, save and show your collection, and keep the service secure. Your
@@ -83,6 +88,13 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong className="text-fg">Theme</strong> (your browser&apos;s local storage): remembers dark or light mode.
+        </li>
+        <li>
+          <strong className="text-fg">Tour</strong> (local storage): remembers that you&apos;ve seen the quick tour.
+        </li>
+        <li>
+          <strong className="text-fg">The car you were adding</strong> (session storage): if you tap Add before signing up, we
+          keep that car in your browser while you sign in, then remove it.
         </li>
         <li>
           <strong className="text-fg">Intro animation flag</strong> (session storage): removed as soon as it&apos;s used.

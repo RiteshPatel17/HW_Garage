@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { answerTrade, markTradesSeen, type Answer } from "@/app/(app)/trades/actions";
+import { answerTrade, markTradesSeen, proposeTrade, type Answer } from "@/app/(app)/trades/actions";
 import { CONDITION_LABEL, subtitle } from "@/lib/cars";
 import type { Trade, TradeCar } from "@/lib/trades";
+import { askToSignUp, useGuest } from "./guest";
+import { PegCard } from "./peg-card";
+import { calm } from "./sheet";
+import { toast } from "./toaster";
 import { Avatar, CarImage, CarName } from "./ui";
 
 // Opening the page counts as seeing the news, so the badge goes away
@@ -42,19 +46,59 @@ const CONFIRM: Partial<Record<Answer, { text: string; yes: string }>> = {
   cancel: { text: "Call off this trade? Nothing changes garages.", yes: "Call it off" },
 };
 
-export function TradeCard({ trade: t }: { trade: Trade }) {
+// mine: your cars, for swapping yours for another one before you answer
+export function TradeCard({ trade: t, mine = [] }: { trade: Trade; mine?: TradeCar[] }) {
   const [busy, start] = useTransition();
   const [asking, setAsking] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const open = t.status === "pending" || t.status === "accepted";
 
-  const answer = (a: Answer) =>
+  const guest = useGuest();
+  const deal = useRef<HTMLDivElement>(null);
+
+  // A different car hung on your side. Offers with several of your cars are changed on the counter page.
+  const [swap, setSwap] = useState<TradeCar | null>(null);
+  const others = t.give.length === 1 && t.get.every((c) => c.id) ? mine.filter((c) => c.id && c.id !== t.give[0].id) : [];
+  const give = swap ? [swap] : t.give;
+
+  // Accepting: the two sides cross over before the page updates
+  async function cross(undo = false) {
+    const [a, b] = deal.current?.querySelectorAll<HTMLElement>("[data-side]") ?? [];
+    if (!a || !b || calm()) return;
+    const x = b.getBoundingClientRect().left - a.getBoundingClientRect().left;
+    const fly = (el: HTMLElement, dx: number, dy: number) => {
+      const steps = [
+        { transform: "none" },
+        { transform: `translate(${dx / 2}px, ${dy}px) scale(0.94)` },
+        { transform: `translate(${dx}px, 0)` },
+      ];
+      return el.animate(undo ? steps.reverse() : steps, { duration: 620, easing: "cubic-bezier(0.77, 0, 0.175, 1)", fill: "forwards" }).finished;
+    };
+    await Promise.all([fly(a, x, -22), fly(b, -x, 22)]);
+  }
+
+  function answer(a: Answer) {
+    if (guest) return askToSignUp({ title: "Sign up to trade with friends" });
     start(async () => {
       setError(null);
+      if (a === "accept") await cross();
       const r = await answerTrade(t.id, a);
       setAsking(null);
-      if (!r.ok) setError(r.error ?? "Something went wrong.");
+      if (r.ok) return;
+      setError(r.error ?? "Something went wrong.");
+      if (a === "accept") await cross(true);
     });
+  }
+
+  function sendSwap() {
+    if (guest) return askToSignUp({ title: "Sign up to trade with friends" });
+    start(async () => {
+      setError(null);
+      const r = await proposeTrade({ username: t.other.username, give: [swap!.id!], get: t.get.map((c) => c.id!), message: "", counterTo: t.id });
+      if (r.ok) toast({ text: `Counter offer sent to @${t.other.username}` });
+      else setError(r.error ?? "Something went wrong.");
+    });
+  }
   const confirm = asking && CONFIRM[asking];
 
   return (
@@ -70,10 +114,44 @@ export function TradeCard({ trade: t }: { trade: Trade }) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Side title={t.status === "done" ? "You gave" : "You give"} cars={t.give} />
-        <Side title={t.status === "done" ? "You got" : "You get"} cars={t.get} />
-      </div>
+      {open ? (
+        <div ref={deal} className="pegboard -mx-4 mt-4 grid grid-cols-2 gap-x-4 px-4 pb-6 pt-3 sm:-mx-5 sm:gap-x-8 sm:px-8">
+          {/* Once agreed, the sides are where the cars are going */}
+          {t.status === "accepted" ? (
+            <>
+              <HangingSide title="Coming to you" cars={t.get} />
+              <HangingSide title={`Going to @${t.other.username}`} cars={t.give} />
+            </>
+          ) : (
+            <>
+              <HangingSide title="You give" cars={give} dropped={!!swap} />
+              <HangingSide title="You get" cars={t.get} />
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Side title={t.status === "done" ? "You gave" : "You give"} cars={t.give} />
+          <Side title={t.status === "done" ? "You got" : "You get"} cars={t.get} />
+        </div>
+      )}
+
+      {t.status === "pending" && !t.mine && others.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-sm font-semibold">Offer a different car</h3>
+          <p className="text-sm text-muted">Tap one to hang it on your side.</p>
+          <ul className="tray">
+            {others.map((c) => (
+              <li key={c.id}>
+                <button type="button" data-theme="light" aria-pressed={swap?.id === c.id} disabled={busy} onClick={() => setSwap(swap?.id === c.id ? null : c)}>
+                  <CarImage src={c.photo_url} alt="" className="h-14 w-full rounded" />
+                  <CarName name={c.name} wrap className="text-[13px] font-semibold leading-tight" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {t.message && (
         <p className="mt-4 whitespace-pre-line rounded-xl bg-raised p-3 text-sm [overflow-wrap:anywhere]">
@@ -112,14 +190,26 @@ export function TradeCard({ trade: t }: { trade: Trade }) {
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-            {t.status === "pending" && !t.mine && (
+            {t.status === "pending" && !t.mine && swap && (
+              <>
+                <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={busy} onClick={sendSwap}>
+                  {busy ? "Sending…" : "Send counter offer"}
+                </button>
+                <button type="button" className="btn btn-ghost flex-1 sm:flex-none" disabled={busy} onClick={() => setSwap(null)}>
+                  Back to their offer
+                </button>
+              </>
+            )}
+            {t.status === "pending" && !t.mine && !swap && (
               <>
                 <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={busy} onClick={() => answer("accept")}>
                   Accept
                 </button>
-                <Link href={`/trades/new?with=${t.other.username}&counter=${t.id}`} className="btn btn-ghost flex-1 sm:flex-none">
-                  Counter
-                </Link>
+                {!guest && (
+                  <Link href={`/trades/new?with=${t.other.username}&counter=${t.id}`} className="btn btn-ghost flex-1 sm:flex-none">
+                    Change more
+                  </Link>
+                )}
                 <button type="button" className="btn btn-ghost flex-1 sm:flex-none" disabled={busy} onClick={() => answer("decline")}>
                   Decline
                 </button>
@@ -148,6 +238,23 @@ export function TradeCard({ trade: t }: { trade: Trade }) {
   );
 }
 
+const details = (c: TradeCar) => [subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ");
+
+// Open trades hang both sides next to each other on the wall
+function HangingSide({ title, cars, dropped }: { title: string; cars: TradeCar[]; dropped?: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-col" data-side>
+      <h3 className="mb-3 w-fit max-w-full truncate rounded-md bg-bg px-1.5 py-0.5 text-sm font-semibold">{title}</h3>
+      <ul className="grid flex-1 grid-cols-1 gap-4">
+        {cars.map((c, i) => (
+          // key: a newly picked car drops onto its hook
+          <PegCard key={c.id ?? i} car={{ ...c, quantity: 1 }} details={details(c)} drop={dropped} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Side({ title, cars }: { title: string; cars: TradeCar[] }) {
   return (
     <div className="min-w-0">
@@ -158,7 +265,7 @@ function Side({ title, cars }: { title: string; cars: TradeCar[] }) {
             <CarImage src={c.photo_url} alt="" className="h-12 w-16 shrink-0 rounded-lg" />
             <div className="min-w-0">
               <CarName name={c.name} className="font-medium" />
-              <p className="truncate text-sm text-muted">{[subtitle(c), CONDITION_LABEL[c.condition]].filter(Boolean).join(" · ")}</p>
+              <p className="truncate text-sm text-muted">{details(c)}</p>
             </div>
           </li>
         ))}

@@ -60,6 +60,10 @@ export const EyeIcon = (p: P) => <Icon {...p}><path d="M2.5 12S6 5.5 12 5.5 21.5
 export const EyeOffIcon = (p: P) => <Icon {...p}><path d="M10.6 5.6A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.5 7.1C3.9 8.8 2.5 12 2.5 12S6 18.5 12 18.5a9.4 9.4 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16" /></Icon>;
 export const UserIcon = (p: P) => <Icon {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Icon>;
 
+export const HomeIcon = (p: P) => <Icon {...p}><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5.5h-5V20H4z" /></Icon>;
+export const TradeIcon = (p: P) => <Icon {...p}><path d="M4 8.5h15l-4-4M20 15.5H5l4 4" /></Icon>;
+export const FlagIcon = (p: P) => <Icon {...p}><path d="M5 21V4h13l-2.5 4.5L18 13H5" /></Icon>;
+
 // Simple car silhouette used as the placeholder image
 export function CarSilhouette(p: P) {
   return (

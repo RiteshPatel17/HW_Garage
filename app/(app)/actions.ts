@@ -149,11 +149,18 @@ export async function saveCar(_prev: FormState, f: FormData): Promise<FormState>
   redirect("/collection");
 }
 
-export async function deleteCar(id: string) {
-  if (!isUuid(id)) return;
+// Remove a car and stay on the page (the quick card on the collection)
+export async function removeCar(id: string): Promise<{ ok: boolean }> {
+  if (!isUuid(id)) return { ok: false };
   const { supabase } = await requireUser();
-  failed("deleteCar", (await supabase.from("cars").delete().eq("id", id)).error);
+  const { error } = await supabase.from("cars").delete().eq("id", id);
+  if (failed("removeCar", error)) return { ok: false };
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deleteCar(id: string) {
+  await removeCar(id);
   redirect("/collection");
 }
 
@@ -196,11 +203,17 @@ async function bumpQuantity(supabase: Supabase, id: string, delta: number) {
   return null;
 }
 
-export async function changeQuantity(id: string, delta: number) {
-  if (!isUuid(id) || (delta !== 1 && delta !== -1)) return;
+// One more or one fewer. Returns the quantity now saved, or null if it couldn't be.
+export async function stepQuantity(id: string, delta: number): Promise<number | null> {
+  if (!isUuid(id) || (delta !== 1 && delta !== -1)) return null;
   const { supabase } = await requireUser();
-  await bumpQuantity(supabase, id, delta);
+  const quantity = await bumpQuantity(supabase, id, delta);
   revalidatePath("/", "layout");
+  return quantity;
+}
+
+export async function changeQuantity(id: string, delta: number) {
+  await stepQuantity(id, delta);
 }
 
 export type QuickAddResult = { ok: true; id: string; quantity: number } | { ok: false; error: string };

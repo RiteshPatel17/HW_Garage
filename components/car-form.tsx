@@ -17,6 +17,7 @@ import {
 import { CameraIcon, ChevronIcon, CloseIcon, MinusIcon, PlusIcon, SearchIcon } from "./icons";
 import { CarImage, TypeOptions } from "./ui";
 import { priceFor, type DefaultPrices } from "@/lib/prices";
+import { askToSignUp, useGuest } from "./guest";
 
 // Collapsible card: tap the header to open or close it; while closed it shows a one-line summary.
 // Fields inside a closed section are still submitted with the form.
@@ -195,8 +196,11 @@ export function CarForm({
   }
 
   // Look the car up on the wiki by its toy number (that exact release), else by the name typed so far
+  const guest = useGuest();
+  const askForPhoto = () => askToSignUp({ title: "Sign up to add photos" });
   const [finding, setFinding] = useState(false);
   async function findPhoto(e: React.MouseEvent<HTMLButtonElement>) {
+    if (guest) return askForPhoto();
     const field = (k: string) => (e.currentTarget.form?.elements.namedItem(k) as HTMLInputElement | null)?.value.trim() ?? "";
     const name = field("name");
     const toy = field("toy_number");
@@ -221,6 +225,7 @@ export function CarForm({
 
   return (
     <form
+      data-adds="car"
       action={formAction}
       onChange={(e) => {
         const values: Record<string, string> = {};
@@ -243,7 +248,7 @@ export function CarForm({
           <h2 className="font-semibold">Photo</h2>
           <p className="mt-1 text-sm text-muted">Take a photo, upload one (JPEG, PNG or WebP, up to 5 MB) or find it on the wiki.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="btn btn-ghost">
+            <button type="button" onClick={() => (guest ? askForPhoto() : fileRef.current?.click())} disabled={uploading} className="btn btn-ghost">
               <CameraIcon width={18} height={18} />
               {uploading ? "Uploading…" : photo ? "Change photo" : "Add photo"}
             </button>
@@ -390,7 +395,7 @@ export function CarForm({
       )}
 
       {/* Sticky save bar so the button is always reachable on phones */}
-      <div className="sticky bottom-0 -mx-4 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+      <div className={`sticky ${car ? "bottom-0" : "bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0"} z-10 -mx-4 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none`}>
         <button type="submit" disabled={saving || uploading} className="btn btn-primary w-full sm:w-auto sm:px-8">
           {saving ? "Saving…" : car ? "Save changes" : "Add to collection"}
         </button>

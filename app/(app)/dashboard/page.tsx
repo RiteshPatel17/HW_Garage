@@ -1,12 +1,16 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { getCars } from "@/lib/data";
+import { getCars, getWishIds } from "@/lib/data";
+import { DEMO_SET } from "@/lib/demo";
+import { isGuest } from "@/lib/guest";
+import { findSet } from "@/lib/sets";
 import { getNavUser } from "@/lib/user";
-import { formatMoney, subtitle, type Car, type Currency } from "@/lib/cars";
+import { formatMoney, type Car, type Currency } from "@/lib/cars";
 import { getCurrency } from "@/lib/currency";
-import { CarImage, CarName, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
-import { DashboardSkeleton } from "@/components/skeletons";
-import { ChevronIcon } from "@/components/icons";
+import { EmptyState, PageHeader } from "@/components/ui";
+import { NewestTrack } from "@/components/newest-track";
+import { SetTrack } from "@/components/set-track";
+import { OfferTour } from "@/components/tour";
+import { DashboardSkeleton, SetSkeleton } from "@/components/skeletons";
 import { StatsPanel, type Stat } from "@/components/stats-panel";
 
 export default function Dashboard() {
@@ -18,15 +22,17 @@ export default function Dashboard() {
 }
 
 async function DashboardContent() {
-  const [user, cars, currency] = await Promise.all([getNavUser(), getCars(), getCurrency()]);
+  const [user, cars, currency, guest] = await Promise.all([getNavUser(), getCars(), getCurrency(), isGuest()]);
+  const owned = cars.filter((c) => c.status !== "sold");
   const firstName = user?.name.split(" ")[0] ?? "";
 
   return (
     <>
       <PageHeader
-        title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
-        subtitle="Here's how your garage looks today."
+        title={guest ? "A sample garage" : firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+        subtitle={guest ? "This is what yours could look like." : "Here's how your garage looks today."}
       />
+      {(guest || cars.length === 0) && <OfferTour />}
 
       {cars.length === 0 ? (
         <EmptyState
@@ -37,8 +43,11 @@ async function DashboardContent() {
         />
       ) : (
         <>
+          <NewestTrack cars={(owned.length ? owned : cars).slice(0, 6)} />
           <Stats cars={cars} currency={currency} />
-          <Recent cars={cars.slice(0, 5)} />
+          <Suspense fallback={<SetSkeleton />}>
+            <Finish cars={cars} guest={guest} />
+          </Suspense>
         </>
       )}
     </>
@@ -60,35 +69,15 @@ function Stats({ cars, currency }: { cars: Car[]; currency: Currency }) {
     { label: "Sold", value: formatMoney(earned, currency), hint: "total sales", href: "/collection?status=sold", money: true },
   ];
 
-  return <StatsPanel stats={stats} />;
+  return (
+    <div className="mt-8">
+      <StatsPanel stats={stats} />
+    </div>
+  );
 }
 
-function Recent({ cars }: { cars: Car[] }) {
-  return (
-    <section className="mt-10">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold">Recently added</h2>
-        <Link href="/collection" className="text-sm text-muted hover:text-fg">
-          See all
-        </Link>
-      </div>
-      <ul className="card stagger divide-y divide-line overflow-hidden">
-        {cars.map((c) => (
-          <li key={c.id}>
-            <Link href={`/cars/${c.id}`} className="flex items-center gap-4 p-3 transition-colors hover:bg-raised sm:p-4">
-              <CarImage src={c.photo_url} alt={c.name} className="size-14 shrink-0 rounded-xl" />
-              <div className="min-w-0 flex-1">
-                <CarName name={c.name} className="font-medium" />
-                <p className="truncate text-sm text-muted">{subtitle(c) || "—"}</p>
-              </div>
-              <div className="hidden sm:block">
-                <StatusBadge status={c.status} />
-              </div>
-              <ChevronIcon className="shrink-0 text-subtle" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+// Reading the set from the catalog can take a moment, so it arrives after the rest
+async function Finish({ cars, guest }: { cars: Car[]; guest: boolean }) {
+  const set = guest ? DEMO_SET : await findSet(cars, await getWishIds());
+  return set && <SetTrack set={set} />;
 }

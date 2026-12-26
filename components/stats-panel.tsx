@@ -35,6 +35,9 @@ function subscribe(l: () => void) {
 // Server render: open with money shown; the browser's saved choice applies right after
 const usePref = (k: Key) => useSyncExternalStore(subscribe, () => read(k), () => false);
 
+// Hidden prices stay hidden on the quick card too
+export const useHideMoney = () => [usePref("hideMoney"), (on: boolean) => write("hideMoney", on)] as const;
+
 // Dashboard stats: a header that folds the cards away, and an eye that hides the money figures
 export function StatsPanel({ stats }: { stats: Stat[] }) {
   const closed = usePref("closed");

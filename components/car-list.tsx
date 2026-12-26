@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { changeQuantity } from "@/app/(app)/actions";
 import { CONDITION_LABEL, formatMoney, subtitle, type Car, type Currency } from "@/lib/cars";
-import { CAR_GRID, CarImage, CarName, PEG_WALL, StatusBadge, TypeBadge } from "./ui";
-import { PegCard } from "./peg-card";
+import { CarImage, CarName, StatusBadge, TypeBadge } from "./ui";
 import { MinusIcon, PlusIcon } from "./icons";
 import { PendingButton } from "./pending-button";
 
@@ -13,37 +12,15 @@ function priceLine(c: Car, currency: Currency) {
   return null;
 }
 
-export function CarGrid({ cars, currency }: { cars: Car[]; currency: Currency }) {
-  return (
-    <div className={PEG_WALL}>
-      <ul className={`${CAR_GRID} stagger`}>
-        {cars.map((c) => {
-          // Sellers want the asking / sold price at a glance; collectors don't need "Paid" on every card
-          const price = c.status === "in_collection" ? null : priceLine(c, currency);
-          return (
-            <PegCard key={c.id} car={c} href={`/cars/${c.id}`} details={subtitle(c) || CONDITION_LABEL[c.condition]}>
-              {price && <span className="mt-1 block truncate text-sm font-semibold tabular-nums">{price}</span>}
-              {c.status !== "in_collection" && (
-                <span className="mt-auto pt-2.5">
-                  <StatusBadge status={c.status} />
-                </span>
-              )}
-            </PegCard>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-export function CarRows({ cars, currency }: { cars: Car[]; currency: Currency }) {
+// guest: the sample garage, where cars have no page and counts can't change
+export function CarRows({ cars, currency, guest }: { cars: Car[]; currency: Currency; guest?: boolean }) {
   return (
     <ul className="card stagger divide-y divide-line overflow-hidden">
       {cars.map((c) => {
         const price = priceLine(c, currency);
         return (
           <li key={c.id} className="flex items-center gap-4 p-3 sm:p-4">
-            <Link href={`/cars/${c.id}`} className="flex min-w-0 flex-1 items-center gap-4">
+            <Link href={guest ? "/collection" : `/cars/${c.id}`} className="flex min-w-0 flex-1 items-center gap-4">
               <CarImage src={c.photo_url} alt={c.name} className="size-16 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
                 <CarName name={c.name} className="font-medium" />
@@ -57,7 +34,7 @@ export function CarRows({ cars, currency }: { cars: Car[]; currency: Currency })
                 </div>
               </div>
             </Link>
-            <QuantityStepper id={c.id} quantity={c.quantity} />
+            {!guest && <QuantityStepper id={c.id} quantity={c.quantity} />}
           </li>
         );
       })}

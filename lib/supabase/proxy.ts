@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { GUEST_HEADER, guestCanOpen } from "@/lib/guest-pages";
  
 // Runs on every request: refreshes the login session and protects private pages
 export async function updateSession(request: NextRequest) {
+  request.headers.delete(GUEST_HEADER); // only this file may set it
   let response = NextResponse.next({ request });
  
   const supabase = createServerClient(
@@ -32,11 +34,18 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublicPage = path === "/" || path.startsWith("/auth") || path === "/privacy" || path === "/terms";
  
-  // Not signed in and opening a private page -> back to the landing page
   if (!user && !isPublicPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return NextResponse.redirect(url);
+    // Not signed in: a few pages open with a sample garage, the rest go back to the landing page
+    if (!guestCanOpen(path)) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    request.headers.set(GUEST_HEADER, "1");
+    const guest = NextResponse.next({ request });
+    for (const cookie of response.cookies.getAll()) guest.cookies.set(cookie);
+    return guest;
   }
  
   // Already signed in and on the landing page -> go to the dashboard

@@ -1,6 +1,7 @@
 // Friends: who you're connected to, as the database functions return it (migrations/006_friends.sql)
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isGuest } from "@/lib/guest";
 
 export type Relation = "friend" | "incoming" | "sent";
 
@@ -25,6 +26,7 @@ export type FoundUser = {
 
 // null when friends aren't set up in the database yet (migration 006 not run)
 export const getFriends = cache(async (): Promise<Friend[] | null> => {
+  if (await isGuest()) return [];
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_friends");
   if (error) {
@@ -45,6 +47,7 @@ export const getFriends = cache(async (): Promise<Friend[] | null> => {
 
 // Requests waiting for you, for the menu badge (0 if anything goes wrong)
 export async function getFriendRequestCount(): Promise<number> {
+  if (await isGuest()) return 0;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("friend_request_count");
   return error ? 0 : Number(data) || 0;
