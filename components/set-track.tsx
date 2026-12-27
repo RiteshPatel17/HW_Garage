@@ -1,20 +1,43 @@
 "use client";
 
-// Dashboard: how close a set is to complete. Empty pegs put the missing car on the wishlist.
+// Dashboard: how close each set is to complete, one at a time. Empty pegs put the missing car on the wishlist.
 import { useState, useTransition } from "react";
 import { deleteWish, quickAddWish } from "@/app/(app)/actions";
 import type { CarSet, SetSlot } from "@/lib/sets";
 import { askToWish, useGuest } from "./guest";
-import { HeartIcon, PlusIcon } from "./icons";
+import { BackIcon, ChevronIcon, HeartIcon, PlusIcon } from "./icons";
 import { toast } from "./toaster";
 import { CarImage } from "./ui";
 
-export function SetTrack({ set }: { set: CarSet }) {
-  const have = set.slots.filter((s) => s.owned).length;
+const idOf = (s: CarSet) => [s.line, s.year, s.title].join("|");
+const owned = (s: CarSet) => s.slots.filter((x) => x.owned).length;
+const isDone = (s: CarSet) => owned(s) === s.slots.length;
+
+export function SetTrack({ sets }: { sets: CarSet[] }) {
+  const [picked, setPicked] = useState(() => idOf(sets[0]));
+  const [wishes, setWishes] = useState<Record<string, string | null>>({}); // hearts tapped here, kept while you switch sets
+  const at = Math.max(0, sets.findIndex((s) => idOf(s) === picked)); // the picked set is gone: back to the first
+  const set = sets[at];
+  const step = (by: number) => setPicked(idOf(sets[(at + by + sets.length) % sets.length]));
+  const have = owned(set);
   const total = set.slots.length;
   const done = have === total;
   return (
     <section data-tour="set" aria-labelledby="set-title" className="mt-10 pb-1">
+      {sets.length > 1 && (
+        <div className="mb-5 flex gap-2">
+          <select aria-label="Set" value={idOf(set)} onChange={(e) => setPicked(e.target.value)} className="field min-w-0 flex-1 sm:max-w-md">
+            <Options label="Still collecting" sets={sets.filter((s) => !isDone(s))} />
+            <Options label="Complete" sets={sets.filter(isDone)} />
+          </select>
+          <button type="button" aria-label="Previous set" onClick={() => step(-1)} className="btn btn-ghost w-11 shrink-0 px-0">
+            <BackIcon />
+          </button>
+          <button type="button" aria-label="Next set" onClick={() => step(1)} className="btn btn-ghost w-11 shrink-0 px-0">
+            <ChevronIcon />
+          </button>
+        </div>
+      )}
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 id="set-title" className="font-display text-3xl font-bold leading-none [overflow-wrap:anywhere]">
@@ -39,17 +62,31 @@ export function SetTrack({ set }: { set: CarSet }) {
         <div className="track rounded" />
       </div>
       <ul className="grid grid-cols-5 gap-x-2 gap-y-5 sm:gap-x-4">
-        {set.slots.map((s, i) => (
-          <Slot key={`${s.car.name}-${i}`} slot={s} />
-        ))}
+        {set.slots.map((s, i) => {
+          const key = `${idOf(set)}-${s.car.name}-${i}`;
+          const wishId = key in wishes ? wishes[key] : s.wishId;
+          return <Slot key={key} slot={s} wishId={wishId} onWish={(id) => setWishes((w) => ({ ...w, [key]: id }))} />;
+        })}
       </ul>
     </section>
   );
 }
 
-function Slot({ slot }: { slot: SetSlot }) {
+function Options({ label, sets }: { label: string; sets: CarSet[] }) {
+  if (sets.length === 0) return null;
+  return (
+    <optgroup label={label}>
+      {sets.map((s) => (
+        <option key={idOf(s)} value={idOf(s)}>
+          {owned(s)} of {s.slots.length} · {s.title} ({[s.line, s.year].filter(Boolean).join(" ")})
+        </option>
+      ))}
+    </optgroup>
+  );
+}
+
+function Slot({ slot, wishId, onWish }: { slot: SetSlot; wishId: string | null; onWish: (id: string | null) => void }) {
   const guest = useGuest();
-  const [wishId, setWishId] = useState(slot.wishId);
   const [busy, start] = useTransition();
   const { name } = slot.car;
 
@@ -68,12 +105,12 @@ function Slot({ slot }: { slot: SetSlot }) {
       try {
         if (wishId) {
           await deleteWish(wishId);
-          setWishId(null);
+          onWish(null);
           return toast({ text: `${name} is off your wishlist` });
         }
         const r = await quickAddWish(slot.car);
         if (!r.ok) return toast({ text: r.error });
-        setWishId(r.id);
+        onWish(r.id);
         toast({ text: `${name} is on your wishlist` });
       } catch {
         toast({ text: "Couldn't save that. Please try again." });

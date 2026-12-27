@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { getCars, getWishIds } from "@/lib/data";
 import { DEMO_SET } from "@/lib/demo";
 import { isGuest } from "@/lib/guest";
-import { findSet } from "@/lib/sets";
+import { findSets } from "@/lib/sets";
 import { getNavUser } from "@/lib/user";
 import { formatMoney, type Car, type Currency } from "@/lib/cars";
 import { getCurrency } from "@/lib/currency";
@@ -76,8 +76,8 @@ function Stats({ cars, currency }: { cars: Car[]; currency: Currency }) {
   );
 }
 
-// Reading the set from the catalog can take a moment, so it arrives after the rest
+// Reading the sets from the catalog can take a moment, so they arrive after the rest
 async function Finish({ cars, guest }: { cars: Car[]; guest: boolean }) {
-  const set = guest ? DEMO_SET : await findSet(cars, await getWishIds());
-  return set && <SetTrack set={set} />;
+  const sets = guest ? [DEMO_SET] : await findSets(cars, await getWishIds());
+  return sets.length > 0 && <SetTrack sets={sets} />;
 }
