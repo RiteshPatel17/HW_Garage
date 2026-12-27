@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanPhoto } from "@/lib/photo";
 import { useActionState, useRef, useState } from "react";
 import { saveCar, type FormState } from "@/app/(app)/actions";
 import { createClient } from "@/lib/supabase/client";
@@ -114,7 +115,7 @@ function Choice<T extends string>({
   );
 }
 
-const ALLOWED_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 // Fields a new car can start with (from a found wishlist item or the wiki catalog)
 export type CarDefaults = Partial<Pick<Car, "name" | "series" | "year" | "type" | "toy_number" | "case_letter" | "colour" | "notes" | "photo_url" | "wiki_url">>;
@@ -168,24 +169,29 @@ export function CarForm({
     status === "for_sale" ? price("asking_price", car?.asking_price) : status === "sold" ? price("sold_price", car?.sold_price) : "";
   const notesSummary = now("notes", start?.notes);
 
-  // Upload straight to Supabase Storage: car-photos/<user_id>/<random>.<ext>
+  // Upload a cleaned copy straight to Supabase Storage: car-photos/<user_id>/<random>.jpg
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadError("");
     e.target.value = ""; // allow picking the same file again
-    const ext = ALLOWED_TYPES[file.type];
-    if (!ext) return setUploadError("Please choose a JPEG, PNG or WebP image.");
-    if (file.size > 5 * 1024 * 1024) return setUploadError("Photo must be under 5 MB.");
+    if (!ALLOWED_TYPES.includes(file.type)) return setUploadError("Please choose a JPEG, PNG or WebP image.");
+    if (file.size > 25 * 1024 * 1024) return setUploadError("Photo must be under 25 MB.");
     setUploading(true);
+    // Never the original file: it can say where the photo was taken
+    const photo = await cleanPhoto(file).catch(() => null);
+    if (!photo) {
+      setUploading(false);
+      return setUploadError("Couldn't open that photo. Please try another one.");
+    }
     const supabase = createClient();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) {
       setUploading(false);
       return setUploadError("Please sign in again.");
     }
-    const path = `${auth.user.id}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from("car-photos").upload(path, file, { contentType: file.type });
+    const path = `${auth.user.id}/${crypto.randomUUID()}.jpg`;
+    const { error } = await supabase.storage.from("car-photos").upload(path, photo, { contentType: "image/jpeg" });
     setUploading(false);
     if (error) {
       console.error("upload:", error.message);

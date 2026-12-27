@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { takeQuota, USED_UP } from "@/lib/quota";
 import { getCar } from "@/lib/data";
 import { getCurrency } from "@/lib/currency";
 import { ebayReady, findListings } from "@/lib/ebay";
@@ -13,6 +14,9 @@ export async function GET(request: Request) {
 
   const car = await getCar(new URL(request.url).searchParams.get("car") ?? "");
   if (!car) return NextResponse.json({ error: "Car not found." }, { status: 404 });
+  const quota = await takeQuota(supabase, "ebay");
+  if (quota === "used_up") return NextResponse.json({ error: USED_UP }, { status: 429 });
+
   try {
     return NextResponse.json(await findListings(car, await getCurrency()), { headers: { "Cache-Control": "private, max-age=600" } });
   } catch (error) {

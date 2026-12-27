@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { takeQuota, USED_UP } from "@/lib/quota";
 import { findByCardRead, findByToyNumber } from "@/lib/catalog";
 import { cardReaderReady, readCardPhoto, type CardRead } from "@/lib/card-vision";
 
@@ -21,6 +22,10 @@ export async function POST(request: Request) {
   const image = typeof body?.image === "string" ? body.image.replace(/^data:image\/jpeg;base64,/, "") : "";
   if (!image || image.length > MAX_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(image))
     return NextResponse.json({ error: "That photo couldn't be sent. Please try again." }, { status: 400 });
+
+  const quota = await takeQuota(supabase, "card_scan");
+  if (quota === "off") return NextResponse.json({ error: "Card reader isn't set up." }, { status: 503 }); // it costs money: no count, no scan
+  if (quota === "used_up") return NextResponse.json({ error: USED_UP }, { status: 429 });
 
   let read: CardRead;
   try {

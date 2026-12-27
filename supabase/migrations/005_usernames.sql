@@ -111,7 +111,7 @@ grant execute on function public.set_username(text) to authenticated;
 -- Users may only change these columns of their own profile directly. The username goes through
 -- set_username() (rules + 30 days), and avatar_url only comes from Google at sign-up.
 revoke update on public.profiles from authenticated, anon;
-grant update (display_name, avatar, is_public, currency, default_prices) on public.profiles to authenticated;
+grant update (avatar, currency, default_prices) on public.profiles to authenticated;
 
 -- New sign-ups: name from Google, never the email
 create or replace function public.handle_new_user()

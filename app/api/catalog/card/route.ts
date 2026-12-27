@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { takeQuota, USED_UP } from "@/lib/quota";
 import { findByCardText } from "@/lib/catalog";
 
 // The first match of the day reads many wiki lists; after that they come from the cache
@@ -15,6 +16,9 @@ export async function POST(request: Request) {
   const text = typeof body?.text === "string" ? body.text.slice(0, 2000) : "";
   if (!/[A-Za-z]{3}|\d+\s*\/\s*\d+/.test(text))
     return NextResponse.json({ error: "Couldn't read any text on that card." }, { status: 400 });
+
+  const quota = await takeQuota(supabase, "lookup");
+  if (quota === "used_up") return NextResponse.json({ error: USED_UP }, { status: 429 });
 
   try {
     return NextResponse.json({ cars: await findByCardText(text) });

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { takeQuota, USED_UP } from "@/lib/quota";
 import { findModelPhoto, findReleasePhoto, toToyNumber } from "@/lib/catalog";
 
 // GET /api/catalog/photo?name=Mod%20Rod&toy=JKY33 -> { photo } from the Hot Wheels wiki (null if nothing fits).
@@ -13,6 +14,9 @@ export async function GET(request: Request) {
   const toy = toToyNumber(params.get("toy")?.slice(0, 20) ?? "");
   const name = params.get("name")?.trim().slice(0, 120);
   if (!name) return NextResponse.json({ error: "Type the car's name first." }, { status: 400 });
+
+  const quota = await takeQuota(supabase, "lookup");
+  if (quota === "used_up") return NextResponse.json({ error: USED_UP }, { status: 429 });
 
   try {
     const photo = (toy && (await findReleasePhoto(toy, name))) || (await findModelPhoto(name));

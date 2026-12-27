@@ -26,7 +26,7 @@ export default function PrivacyPage() {
         <li>
           <strong className="text-fg">Your username and avatar</strong>: the @username and car avatar you pick. These are
           how other collectors will find and recognise you, so treat them as public. Your email is never shown to anyone else.
-          Your friends also see your name from Google. People can only find you by typing your exact username: there&apos;s
+          Friends you&apos;ve accepted also see your name from Google, and your Google photo if you don&apos;t pick a car avatar. Nobody else does. People can only find you by typing your exact username: there&apos;s
           no list or search of users.
         </li>
         <li>
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
 
       <H2>How we use it</H2>
       <p>
-        Only to run the app for you: to sign you in, save and show your collection, and keep the service secure. Your
+        Only to run the app for you: to sign you in, save and show your collection, and keep the service secure (we count card scans and lookups per day to stop abuse). Your
         collection and wishlist are private unless you turn on sharing in your Profile. Then only friends you&apos;ve accepted
         can see what you chose: cars for trade or sale (with your asking price), your wishlist, or the cars in your
         collection, including their photos. They never see what you paid, your notes or cars you&apos;ve sold. You can turn
@@ -60,9 +60,11 @@ export default function PrivacyPage() {
 
       <H2>Photos you upload</H2>
       <p>
-        Uploaded photos are stored in a folder that only your account can add to, change or delete. To keep the app fast,
+        Before a photo leaves your phone or computer, we make a clean copy without its hidden details, such as where and when
+        it was taken. Uploaded photos are stored in a folder that only your account can add to, change or delete. To keep the app fast,
         photos are served from a web link: anyone who has the exact link to a photo can open it, but links are random and
-        aren&apos;t listed anywhere. Don&apos;t upload photos with personal information in them.
+        aren&apos;t listed anywhere. When you remove a car or change its photo, the old photo is deleted
+        unless it&apos;s part of a trade. Don&apos;t upload photos with personal information in them.
       </p>
 
       <H2>Scanning a card</H2>

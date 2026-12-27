@@ -108,7 +108,7 @@ function carFromForm(f: FormData, userId: string) {
     notes: text(f, "notes", 2000),
     photo_url,
     image_source: photo_url ? (text(f, "image_source") === "wiki" ? "wiki" : "upload") : "none",
-    wiki_url: safeUrl(text(f, "wiki_url", 500)),
+    wiki_url: safeUrl(text(f, "wiki_url", 500), ["hotwheels.fandom.com"]),
     status,
     asking_price: status === "for_sale" ? num(f, "asking_price") : null,
     sold_price: status === "sold" ? num(f, "sold_price") : null,
@@ -125,11 +125,13 @@ export async function saveCar(_prev: FormState, f: FormData): Promise<FormState>
     return { error: "Year should be between 1968 and 2100.", field: "year", values };
   }
 
+  let oldPhoto: string | null = null;
   const id = text(f, "id", 36);
   if (id) {
     if (!isUuid(id)) return { error: GENERIC_ERROR, values };
     // Keep the original sold date if it was already sold
     const { data: prev } = await supabase.from("cars").select("status, sold_at, photo_url, image_source").eq("id", id).maybeSingle();
+    oldPhoto = prev?.photo_url ?? null;
     if (prev?.status === "sold" && car.status === "sold") car.sold_at = prev.sold_at;
     // A car you got in a trade keeps the photo its last owner uploaded
     if (prev?.photo_url && !car.photo_url && text(f, "photo_url", 1500) === prev.photo_url) {
@@ -145,6 +147,7 @@ export async function saveCar(_prev: FormState, f: FormData): Promise<FormState>
     return { error: "\"For trade\" isn't set up in the database yet. Run supabase/migrations/007_friend_garage.sql in Supabase.", values };
   }
   if (failed("saveCar", error)) return { error: GENERIC_ERROR, values };
+  if (oldPhoto !== car.photo_url) await dropPhoto(supabase, userId, oldPhoto);
   revalidatePath("/", "layout");
   redirect("/collection");
 }
@@ -152,9 +155,10 @@ export async function saveCar(_prev: FormState, f: FormData): Promise<FormState>
 // Remove a car and stay on the page (the quick card on the collection)
 export async function removeCar(id: string): Promise<{ ok: boolean }> {
   if (!isUuid(id)) return { ok: false };
-  const { supabase } = await requireUser();
-  const { error } = await supabase.from("cars").delete().eq("id", id);
+  const { supabase, userId } = await requireUser();
+  const { data, error } = await supabase.from("cars").delete().eq("id", id).select("photo_url");
   if (failed("removeCar", error)) return { ok: false };
+  await dropPhoto(supabase, userId, data?.[0]?.photo_url);
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -165,6 +169,19 @@ export async function deleteCar(id: string) {
 }
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+// Delete an uploaded photo nobody needs any more, so its link stops working.
+// Kept while another of your cars or one of your trades still shows it.
+async function dropPhoto(supabase: Supabase, userId: string, url: string | null | undefined) {
+  const folder = `https://${SUPABASE_HOST}/storage/v1/object/public/car-photos/${userId}/`;
+  if (!url?.startsWith(folder)) return;
+  const [cars, trades] = await Promise.all([
+    supabase.from("cars").select("id").eq("photo_url", url).limit(1),
+    supabase.from("trade_items").select("id").eq("photo_url", url).limit(1),
+  ]);
+  if (cars.error || trades.error || cars.data.length || trades.data.length) return;
+  failed("dropPhoto", (await supabase.storage.from("car-photos").remove([`${userId}/${url.slice(folder.length)}`])).error);
+}
 
 // Until migration 004 is run the cars table has no case_letter column: save without it rather than fail
 async function withCaseFallback<T extends { error: { code?: string; message: string } | null }>(

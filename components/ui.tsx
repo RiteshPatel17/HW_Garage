@@ -210,7 +210,8 @@ export function CarName({ name, className = "", wrap }: { name: string; classNam
 
 // The car's own wiki page when we know it, otherwise a wiki search for its name
 export function wikiHref(name: string, wikiUrl?: string | null) {
-  return wikiUrl || `https://hotwheels.fandom.com/wiki/Special:Search?query=${encodeURIComponent(name)}`;
+  // Only ever the wiki: a car you got in a trade brings its link from someone else
+  return wikiUrl?.startsWith("https://hotwheels.fandom.com/") ? wikiUrl : `https://hotwheels.fandom.com/wiki/Special:Search?query=${encodeURIComponent(name)}`;
 }
 
 // Opens the Hot Wheels Wiki in a new tab for more details and photos.

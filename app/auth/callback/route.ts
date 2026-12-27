@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     }
     console.error("auth callback:", error.code, error.message);
   } else {
-    console.error("auth callback: no code", searchParams.toString());
+    console.error("auth callback: no code", searchParams.get("error_code") ?? searchParams.get("error"));
   }
  
   return NextResponse.redirect(`${origin}/?error=auth`);
