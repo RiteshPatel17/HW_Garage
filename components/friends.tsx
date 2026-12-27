@@ -7,6 +7,7 @@ import type { Friend, FoundUser } from "@/lib/friends";
 import { normalizeUsername, USERNAME_MAX } from "@/lib/username";
 import { Avatar } from "./ui";
 import { CheckIcon, SearchIcon } from "./icons";
+import { PersonMenu } from "./person-menu";
 
 // Your own username, ready to send to someone
 export function ShareUsername({ username }: { username: string }) {
@@ -35,7 +36,7 @@ export function ShareUsername({ username }: { username: string }) {
   );
 }
 
-const RELATION_LABEL = { friend: "Friends", sent: "Request sent", self: "That's you" } as const;
+const RELATION_LABEL = { friend: "Friends", sent: "Request sent", self: "That's you", blocked: "Blocked" } as const;
 
 // Find someone by their exact username and send a request
 export function AddFriend() {
@@ -101,6 +102,9 @@ export function AddFriend() {
           ) : (
             <span className="text-sm text-muted">{RELATION_LABEL[found.relation]}</span>
           )}
+          {found.relation !== "self" && found.relation !== "blocked" && (
+            <PersonMenu username={found.username} onGone={() => setFound(null)} />
+          )}
         </div>
       )}
 
@@ -113,10 +117,9 @@ export function AddFriend() {
   );
 }
 
-// One person in a list, with the buttons that fit: accept/decline, cancel, or remove
+// One person in a list, with the buttons that fit: accept/decline or cancel, and the menu to remove, block or report
 export function FriendRow({ friend }: { friend: Friend }) {
   const [busy, start] = useTransition();
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const run = (action: () => Promise<{ ok: boolean; error?: string }>) =>
@@ -140,7 +143,7 @@ export function FriendRow({ friend }: { friend: Friend }) {
   );
 
   return (
-    <li className={`flex items-center gap-3 py-3 transition-opacity ${busy ? "opacity-50" : ""}`}>
+    <li className={`flex flex-wrap items-center gap-x-1 gap-y-3 py-3 transition-opacity sm:flex-nowrap ${busy ? "opacity-50" : ""}`}>
       {friend.relation === "friend" ? (
         <Link href={`/friends/${friend.username}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl">
           {who}
@@ -148,7 +151,7 @@ export function FriendRow({ friend }: { friend: Friend }) {
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-3">{who}</div>
       )}
-      <div className="flex shrink-0 gap-2">
+      <div className={`flex shrink-0 gap-2 empty:hidden sm:order-1 ${friend.relation === "incoming" ? "order-2 w-full *:flex-1 sm:w-auto" : ""}`}>
         {friend.relation === "incoming" && (
           <>
             <button type="button" onClick={remove} disabled={busy} className="btn btn-ghost h-10">
@@ -164,21 +167,9 @@ export function FriendRow({ friend }: { friend: Friend }) {
             Cancel
           </button>
         )}
-        {friend.relation === "friend" &&
-          (confirming ? (
-            <>
-              <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="btn btn-ghost h-10">
-                Keep
-              </button>
-              <button type="button" onClick={remove} disabled={busy} className="btn btn-danger h-10">
-                Remove
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={() => setConfirming(true)} className="btn btn-ghost h-10 text-muted" aria-label={`Remove @${friend.username}`}>
-              Remove
-            </button>
-          ))}
+      </div>
+      <div className="order-1 sm:order-2">
+        <PersonMenu username={friend.username} friendshipId={isFriend ? friend.friendshipId : undefined} />
       </div>
     </li>
   );

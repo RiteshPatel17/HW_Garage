@@ -6,6 +6,8 @@ import { CONDITION_LABEL, PRIORITY_LABEL, formatMoney, subtitle, type Currency }
 import { getGarage, type SharedCar, type SharedWish } from "@/lib/sharing-data";
 import { Avatar, BackLink, CAR_GRID, CarName, PEG_WALL, StatusBadge, TypeBadge } from "@/components/ui";
 import { PegCard } from "@/components/peg-card";
+import { PersonMenu } from "@/components/person-menu";
+import { getFriends } from "@/lib/friends";
 
 export const metadata: Metadata = { title: "Garage" };
 
@@ -31,6 +33,7 @@ export default async function GaragePage({ params }: PageProps<"/friends/[userna
       </>
     );
 
+  const friendship = garage.self ? undefined : (await getFriends())?.find((f) => f.username === garage.username);
   const { self, sharing, cars, wishlist, currency } = garage;
   const trade = cars.filter((c) => c.status === "for_trade");
   const sale = cars.filter((c) => c.status === "for_sale");
@@ -59,11 +62,12 @@ export default async function GaragePage({ params }: PageProps<"/friends/[userna
 
       <header className="mb-8 flex items-center gap-4">
         <Avatar user={garage} size={72} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-3xl font-bold leading-tight sm:text-4xl">@{garage.username}</h1>
           {garage.name && <p className="truncate text-muted">{garage.name}</p>}
           {matches.length > 0 && <p className="mt-1 text-sm font-medium text-accent first-letter:uppercase">{matches.join(", ")}</p>}
         </div>
+        {!self && <PersonMenu username={garage.username} friendshipId={friendship?.friendshipId} leave />}
       </header>
 
       {nothing ? (

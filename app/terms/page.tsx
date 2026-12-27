@@ -52,8 +52,9 @@ export default function TermsPage() {
 
       <H2>Fair use</H2>
       <p>
-        Don&apos;t try to access other people&apos;s data, overload the service, scrape it, or get around its security. We
-        may suspend accounts that do.
+        Don&apos;t try to access other people&apos;s data, overload the service, scrape it, or get around its security.
+        Don&apos;t harass, threaten, scam or spam people, or use an offensive username. You can block or report anyone who
+        does. We may suspend accounts that break these rules.
       </p>
 
       <H2>No warranty</H2>

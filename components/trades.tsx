@@ -7,6 +7,7 @@ import { CONDITION_LABEL, subtitle } from "@/lib/cars";
 import type { Trade, TradeCar } from "@/lib/trades";
 import { askToSignUp, useGuest } from "./guest";
 import { PegCard } from "./peg-card";
+import { PersonMenu } from "./person-menu";
 import { calm } from "./sheet";
 import { toast } from "./toaster";
 import { Avatar, CarImage, CarName } from "./ui";
@@ -112,6 +113,7 @@ export function TradeCard({ trade: t, mine = [] }: { trade: Trade; mine?: TradeC
           <p className="truncate font-semibold">@{t.other.username}</p>
           <p className={`text-sm ${t.status === "done" ? "text-ok" : "text-muted"}`}>{headline(t)}</p>
         </div>
+        <PersonMenu username={t.other.username} />
       </div>
 
       {open ? (
@@ -282,6 +284,7 @@ function SafetyTips() {
         <li>Meet somewhere public and busy, in the daytime.</li>
         <li>Tell someone where you&apos;re going. If you&apos;re under 18, bring a parent or guardian.</li>
         <li>Check the cars and cards before you swap.</li>
+        <li>Something feels off? Don&apos;t go. You can block or report them with the button by their name.</li>
         <li>Don&apos;t send money or cars ahead of time.</li>
         <li>Tap Done only after you&apos;ve both swapped.</li>
       </ul>

@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/ui";
 import { Bar } from "@/components/skeletons";
 import { AddFriend, FriendRow, ShareUsername } from "@/components/friends";
-import { getFriends, type Friend } from "@/lib/friends";
+import { BlockedRow } from "@/components/person-menu";
+import { getBlocked, getFriends, type Friend } from "@/lib/friends";
 import { getNavUser } from "@/lib/user";
 
 export const metadata: Metadata = { title: "Friends" };
@@ -24,6 +25,9 @@ export default function FriendsPage() {
         </section>
         <Suspense fallback={<Bar className="h-40 w-full rounded-2xl" />}>
           <Lists />
+        </Suspense>
+        <Suspense>
+          <Blocked />
         </Suspense>
       </div>
     </div>
@@ -62,6 +66,24 @@ function List({ title, people, note }: { title: string; people: Friend[]; note?:
         ))}
       </ul>
     </section>
+  );
+}
+
+async function Blocked() {
+  const people = await getBlocked();
+  if (!people.length) return null;
+  return (
+    <details className="card p-4 sm:p-6">
+      <summary className="cursor-pointer font-semibold">
+        Blocked <span className="text-subtle">· {people.length}</span>
+      </summary>
+      <p className="mt-1 text-sm text-muted">They can&apos;t find you or contact you. Unblocking doesn&apos;t make you friends again.</p>
+      <ul className="mt-1 divide-y divide-line">
+        {people.map((p) => (
+          <BlockedRow key={p.id} user={p} />
+        ))}
+      </ul>
+    </details>
   );
 }
 

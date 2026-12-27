@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/cars";
 import { normalizeUsername } from "@/lib/username";
 import type { FoundUser } from "@/lib/friends";
+import { isReportReason, MAX_REPORT_DETAILS } from "@/lib/safety";
 
 const NOT_SET_UP = "Friends aren't set up in the database yet. Run supabase/migrations/006_friends.sql in Supabase.";
 const missingSetup = (code?: string) => code === "PGRST202" || code === "42883" || code === "42P01";
@@ -52,6 +53,7 @@ const SENT_MESSAGES: Record<string, string> = {
   pending: "Request already sent.",
   self: "That's you!",
   not_found: "No one has that username.",
+  blocked: "You blocked them. Unblock them first.",
   no_username: "Pick your own username first.",
   limit: "You have 50 requests waiting. Wait for some answers first.",
 };
@@ -78,8 +80,9 @@ export async function acceptFriendRequest(id: string): Promise<{ ok: boolean; er
   return data ? { ok: true } : { ok: false, error: "That request is no longer waiting." };
 }
 
-// Decline a request, cancel one you sent, or unfriend: all remove the connection
-export async function removeFriendship(id: string): Promise<{ ok: boolean; error?: string }> {
+// Decline a request, cancel one you sent, or unfriend: all remove the connection.
+// leave: go back to Friends, because the page we're on is no longer theirs to show
+export async function removeFriendship(id: string, leave = false): Promise<{ ok: boolean; error?: string }> {
   if (!isUuid(id)) return { ok: false, error: "That isn't valid." };
   const supabase = await requireUser();
   const { error } = await supabase.from("friendships").delete().eq("id", id);
@@ -88,5 +91,57 @@ export async function removeFriendship(id: string): Promise<{ ok: boolean; error
     return { ok: false, error: "Couldn't do that right now. Try again." };
   }
   done();
+  if (leave) redirect("/friends");
   return { ok: true };
+}
+
+const SAFETY_NOT_SET_UP = "Blocking isn't set up in the database yet. Run supabase/migrations/011_block_report.sql in Supabase.";
+const SAFETY_MESSAGES: Record<string, string> = {
+  self: "That's you!",
+  not_found: "We couldn't find them. They may have changed their username.",
+  invalid: "Pick what's wrong first.",
+};
+
+export async function blockUser(raw: string, leave = false): Promise<{ ok: boolean; error?: string }> {
+  const supabase = await requireUser();
+  const { data, error } = await supabase.rpc("block_user", { name: normalizeUsername(String(raw)) });
+  if (error) {
+    console.error("block_user:", error.message);
+    return { ok: false, error: missingSetup(error.code) ? SAFETY_NOT_SET_UP : "Couldn't block them right now. Try again." };
+  }
+  if (data !== "blocked")
+    return { ok: false, error: data === "limit" ? "You've blocked 1,000 people, which is the most you can." : SAFETY_MESSAGES[data] };
+  done();
+  if (leave) redirect("/friends");
+  return { ok: true };
+}
+
+export async function unblockUser(id: string): Promise<{ ok: boolean }> {
+  if (!isUuid(id)) return { ok: false };
+  const supabase = await requireUser();
+  const { error } = await supabase.rpc("unblock_user", { who: id });
+  if (error) console.error("unblock_user:", error.message);
+  else done();
+  return { ok: !error };
+}
+
+type Report = { username: string; reason: string; details: string; block: boolean; leave: boolean };
+
+export async function reportUser(r: Report): Promise<{ ok: boolean; error?: string }> {
+  if (!isReportReason(r.reason)) return { ok: false, error: SAFETY_MESSAGES.invalid };
+  const supabase = await requireUser();
+  const { data, error } = await supabase.rpc("report_user", {
+    name: normalizeUsername(String(r.username)),
+    reason: r.reason,
+    details: String(r.details ?? "").slice(0, MAX_REPORT_DETAILS),
+  });
+  if (error) {
+    console.error("report_user:", error.message);
+    return { ok: false, error: missingSetup(error.code) ? SAFETY_NOT_SET_UP : "Couldn't send the report right now. Try again." };
+  }
+  // "already" with a block still blocks: they asked for both
+  if (data === "sent" || (data === "already" && r.block)) return r.block ? blockUser(r.username, r.leave) : { ok: true };
+  if (data === "already") return { ok: false, error: "You already reported them. We'll look at that report first." };
+  if (data === "limit") return { ok: false, error: "You've sent 10 reports today. Try again tomorrow, or block them now." };
+  return { ok: false, error: SAFETY_MESSAGES[data] };
 }

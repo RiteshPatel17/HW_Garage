@@ -21,8 +21,10 @@ export type FoundUser = {
   username: string;
   avatar: string | null;
   avatarUrl: string | null;
-  relation: Relation | "none" | "self";
+  relation: Relation | "none" | "self" | "blocked";
 };
+
+export type BlockedUser = { id: string; username: string; avatar: string | null };
 
 // null when friends aren't set up in the database yet (migration 006 not run)
 export const getFriends = cache(async (): Promise<Friend[] | null> => {
@@ -44,6 +46,18 @@ export const getFriends = cache(async (): Promise<Friend[] | null> => {
     avatarUrl: r.avatar_url,
   }));
 });
+
+// People you blocked (none until migration 011 is run)
+export async function getBlocked(): Promise<BlockedUser[]> {
+  if (await isGuest()) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_blocks");
+  if (error) {
+    console.error("my_blocks:", error.message);
+    return [];
+  }
+  return (data as Record<string, string | null>[]).map((r) => ({ id: r.user_id!, username: r.username!, avatar: r.avatar }));
+}
 
 // Requests waiting for you, for the menu badge (0 if anything goes wrong)
 export async function getFriendRequestCount(): Promise<number> {

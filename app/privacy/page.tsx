@@ -58,6 +58,15 @@ export default function PrivacyPage() {
         other person&apos;s garage.
       </p>
 
+      <H2>Blocking and reporting</H2>
+      <p>
+        If you block someone, only you can see that. If you report someone, we keep your report, their username, name and
+        avatar at that moment, and messages they sent you with trade offers. Only the person who runs the app can read it,
+        to decide what to do. We don&apos;t tell the other person who reported them. If you delete your account, your
+        reports stay but no longer say they came from you. If the reported person deletes theirs, reports about them are
+        deleted. Reports aren&apos;t part of Download my data: contact us if you want a copy of yours.
+      </p>
+
       <H2>Photos you upload</H2>
       <p>
         Before a photo leaves your phone or computer, we make a clean copy without its hidden details, such as where and when
