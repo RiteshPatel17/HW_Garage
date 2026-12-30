@@ -4,6 +4,7 @@ import { TradeBuilder, type PickCar } from "@/components/trade-builder";
 import { BackLink, PageHeader } from "@/components/ui";
 import { getCars } from "@/lib/data";
 import { getGarage } from "@/lib/sharing-data";
+import { getRequests } from "@/lib/requests";
 import { getTrades, type TradeCar } from "@/lib/trades";
 
 export const metadata: Metadata = { title: "Offer a trade" };
@@ -18,7 +19,7 @@ export default async function NewTradePage({ searchParams }: PageProps<"/trades/
   const counterId = first(q.counter);
   if (!username) notFound();
 
-  const [garage, cars, trades] = await Promise.all([getGarage(username), getCars(), counterId ? getTrades() : []]);
+  const [garage, cars, trades, requests] = await Promise.all([getGarage(username), getCars(), counterId ? getTrades() : [], getRequests()]);
   if (garage === "none" || (typeof garage !== "string" && garage.self)) notFound();
   if (typeof garage === "string")
     return (
@@ -54,6 +55,13 @@ export default async function NewTradePage({ searchParams }: PageProps<"/trades/
   const theirs = garage.cars.map((c) => pick(c, c.wanted ? "On your wishlist" : c.status === "for_trade" ? "For trade" : undefined));
   // Cars in the offer being answered count even if their owner doesn't share them
   for (const c of counter?.get ?? []) if (c.id && !theirs.some((t) => t.id === c.id)) theirs.unshift(pick({ ...c, id: c.id }));
+  // So do cars they offered for something you're looking for
+  for (const { from, car } of requests?.mine.flatMap((r) => r.offers) ?? []) {
+    if (from.username !== garage.username) continue;
+    const shared = theirs.find((t) => t.id === car.id);
+    if (shared) shared.tag = "Offered to you";
+    else theirs.unshift(pick(car, "Offered to you"));
+  }
   const mine = cars
     .filter((c) => c.status !== "sold" && c.quantity > 0)
     .map((c) => pick(c, wants.has(key(c.name)) ? "They want this" : c.status === "for_trade" ? "For trade" : undefined));

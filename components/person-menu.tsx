@@ -136,7 +136,7 @@ export function PersonMenu({
                 }}
               >
                 <p className="mt-2 text-sm text-muted">
-                  They won&apos;t know it was you. Messages they sent you with trade offers are included. If you&apos;re in danger, call your local emergency number.
+                  They won&apos;t know it was you. Messages they sent you with trade offers and the cars they&apos;re asking for are included. If you&apos;re in danger, call your local emergency number.
                 </p>
                 <fieldset className="mt-4">
                   <legend className="text-sm font-medium">What&apos;s wrong?</legend>

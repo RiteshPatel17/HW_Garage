@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { AskForm, FriendRequestRow, MyRequestRow } from "@/components/requests";
 import { MarkTradesSeen, TradeCard } from "@/components/trades";
 import { Avatar, EmptyState, PageHeader } from "@/components/ui";
-import { getCars } from "@/lib/data";
+import { getCars, getWishlist } from "@/lib/data";
+import { MAX_REQUESTS } from "@/lib/request-limits";
+import { getRequests, type OfferedCar, type Requests } from "@/lib/requests";
 import { getTradeBadge, getTradeMatches, getTrades, type Trade, type TradeCar, type TradeMatch } from "@/lib/trades";
 
 export const metadata: Metadata = { title: "Trades" };
 
 export default async function TradesPage() {
-  const [trades, waiting] = await Promise.all([getTrades(), getTradeBadge()]);
+  const [trades, waiting, requests] = await Promise.all([getTrades(), getTradeBadge(), getRequests()]);
   // Cars you could offer instead, for answering an offer right on its card
   const answering = Array.isArray(trades) && trades.some((t) => t.status === "pending" && !t.mine);
-  const mine: TradeCar[] = answering
+  // ...or for something a friend is looking for
+  const offering = requests?.friends.some((r) => !r.offered);
+  const cars: OfferedCar[] = answering || offering
     ? (await getCars())
         .filter((c) => c.status !== "sold" && c.quantity > 0)
         .map(({ id, name, series, year, case_letter, type, condition, photo_url }) => ({ id, name, series, year, case_letter, type, condition, photo_url }))
     : [];
+  const mine: TradeCar[] = answering ? cars : [];
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Trades" subtitle="Offer your cars for a friend's, then meet up and swap." />
@@ -32,6 +38,7 @@ export default async function TradesPage() {
           <div className="space-y-8" data-tour="trades">
             <Lists trades={trades} mine={mine} />
           </div>
+          {requests && <CarRequests requests={requests} cars={cars} trades={trades} />}
           <Suspense>
             <Matches />
           </Suspense>
@@ -80,6 +87,55 @@ function Lists({ trades, mine }: { trades: Trade[]; mine: TradeCar[] }) {
       <Group title="Waiting for an answer" count={sent.length}>
         {cards(sent)}
       </Group>
+    </>
+  );
+}
+
+// Cars friends are looking for, and the ones you're asking for
+async function CarRequests({ requests, cars, trades }: { requests: Requests; cars: OfferedCar[]; trades: Trade[] }) {
+  const { mine } = requests;
+  // Already being traded? Don't ask for the same car again
+  const open = trades.filter((t) => t.status === "pending" || t.status === "accepted");
+  const friends = requests.friends.filter(
+    (r) => !open.some((t) => t.other.username === r.from.username && t.give.some((c) => c.id && r.matches.includes(c.id))),
+  );
+  const coming = (name: string) => open.find((t) => t.get.some((c) => c.name.toLowerCase() === name.toLowerCase()))?.other.username;
+  const asked = new Set(mine.map((r) => r.name.toLowerCase()));
+  const ideas = (await getWishlist())
+    .filter((w) => !w.found && !asked.has(w.name.toLowerCase()))
+    .slice(0, 4)
+    .map(({ name, series, year }) => ({ name, series, year }));
+  return (
+    <>
+      {friends.length > 0 && (
+        <section>
+          <h2 className="mb-3 font-semibold">
+            Friends are looking for <span className="text-subtle">· {friends.length}</span>
+          </h2>
+          <ul className="card divide-y divide-line p-4 sm:p-5">
+            {friends.map((r) => (
+              <FriendRequestRow key={r.id} request={r} cars={cars} />
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h2 className="mb-3 font-semibold">
+          You&apos;re looking for {mine.length > 0 && <span className="text-subtle">· {mine.length}</span>}
+        </h2>
+        <div className="card p-4 sm:p-5">
+          {mine.length ? (
+            <ul className="mb-4 divide-y divide-line border-b border-line">
+              {mine.map((r) => (
+                <MyRequestRow key={r.id} request={r} tradingWith={coming(r.name)} />
+              ))}
+            </ul>
+          ) : (
+            <p className="mb-4 text-sm text-muted">Hunting for a car? Ask your friends. If someone has it, they can offer you theirs.</p>
+          )}
+          <AskForm ideas={ideas} full={mine.length >= MAX_REQUESTS} />
+        </div>
+      </section>
     </>
   );
 }

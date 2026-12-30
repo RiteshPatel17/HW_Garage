@@ -58,10 +58,17 @@ export default function PrivacyPage() {
         other person&apos;s garage.
       </p>
 
+      <H2>Asking for a car</H2>
+      <p>
+        When you ask for a car, all the friends you&apos;ve accepted see its name, series, year and your note for 30 days,
+        or until you remove it. If you offer a car for a friend&apos;s request, that friend sees its name, details,
+        condition and photo, even if you don&apos;t share your collection. They never see what you paid or your notes.
+      </p>
+
       <H2>Blocking and reporting</H2>
       <p>
         If you block someone, only you can see that. If you report someone, we keep your report, their username, name and
-        avatar at that moment, and messages they sent you with trade offers. Only the person who runs the app can read it,
+        avatar at that moment, messages they sent you with trade offers, and, if you were friends, the cars they were asking for. Only the person who runs the app can read it,
         to decide what to do. We don&apos;t tell the other person who reported them. If you delete your account, your
         reports stay but no longer say they came from you. If the reported person deletes theirs, reports about them are
         deleted. Reports aren&apos;t part of Download my data: contact us if you want a copy of yours.

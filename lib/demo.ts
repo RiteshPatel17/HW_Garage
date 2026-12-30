@@ -2,6 +2,7 @@
 import { toCaseLetter, type Car, type WishlistItem } from "./cars";
 import type { CarFilters } from "./data";
 import type { CarSet } from "./sets";
+import type { Requests } from "./requests";
 import type { Trade, TradeCar } from "./trades";
 
 const wiki = (path: string) => `https://static.wikia.nocookie.net/hotwheels/images/${path}/revision/latest/scale-to-width-down/600`;
@@ -119,3 +120,19 @@ export const DEMO_TRADES: Trade[] = [
     get: [side(corvette)],
   },
 ];
+
+export const DEMO_REQUESTS: Requests = {
+  mine: [],
+  friends: [
+    {
+      id: id(61),
+      name: "Porsche 911 Carrera T",
+      series: null,
+      year: null,
+      note: "Any colour!",
+      from: { username: "sample_sam", avatar: "coupe.orange", avatarUrl: null },
+      matches: [id(4)],
+      offered: null,
+    },
+  ],
+};

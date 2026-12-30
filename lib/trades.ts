@@ -11,7 +11,7 @@ export type TradeCar = Pick<Car, "name" | "series" | "year" | "case_letter" | "t
   id: string | null; // null once the car has left its owner's garage
 };
 
-type Person = { username: string; avatar: string | null; avatarUrl: string | null };
+export type Person = { username: string; avatar: string | null; avatarUrl: string | null };
 
 export type Trade = {
   id: string;
