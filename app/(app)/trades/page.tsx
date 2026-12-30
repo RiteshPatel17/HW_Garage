@@ -5,6 +5,8 @@ import { AskForm, FriendRequestRow, MyRequestRow } from "@/components/requests";
 import { MarkTradesSeen, TradeCard } from "@/components/trades";
 import { Avatar, EmptyState, PageHeader } from "@/components/ui";
 import { getCars, getWishlist } from "@/lib/data";
+import { getUnread } from "@/lib/chat";
+import { getFriends } from "@/lib/friends";
 import { MAX_REQUESTS } from "@/lib/request-limits";
 import { getRequests, type OfferedCar, type Requests } from "@/lib/requests";
 import { getTradeBadge, getTradeMatches, getTrades, type Trade, type TradeCar, type TradeMatch } from "@/lib/trades";
@@ -61,9 +63,10 @@ function Group({ title, count, children }: { title: string; count: number; child
   );
 }
 
-const cards = (list: Trade[], mine?: TradeCar[]) => list.map((t) => <TradeCard key={t.id} trade={t} mine={mine} />);
+const cards = (list: Trade[], mine?: TradeCar[], friends?: Set<string>) =>
+  list.map((t) => <TradeCard key={t.id} trade={t} mine={mine} chat={friends?.has(t.other.username)} />);
 
-function Lists({ trades, mine }: { trades: Trade[]; mine: TradeCar[] }) {
+async function Lists({ trades, mine }: { trades: Trade[]; mine: TradeCar[] }) {
   const incoming = trades.filter((t) => t.status === "pending" && !t.mine);
   const agreed = trades.filter((t) => t.status === "accepted");
   const sent = trades.filter((t) => t.status === "pending" && t.mine);
@@ -76,13 +79,16 @@ function Lists({ trades, mine }: { trades: Trade[]; mine: TradeCar[] }) {
         cta="Go to friends"
       />
     );
+  // Agreed: a chat button to arrange the meetup, if you're still friends and chat is set up
+  const [friends, unread] = agreed.length ? await Promise.all([getFriends(), getUnread()]) : [null, null];
+  const chat = new Set(unread && friends?.filter((f) => f.relation === "friend").map((f) => f.username));
   return (
     <>
       <Group title="Offers for you" count={incoming.length}>
         {cards(incoming, mine)}
       </Group>
       <Group title="Trade agreed" count={agreed.length}>
-        {cards(agreed)}
+        {cards(agreed, undefined, chat)}
       </Group>
       <Group title="Waiting for an answer" count={sent.length}>
         {cards(sent)}

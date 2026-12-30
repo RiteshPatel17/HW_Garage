@@ -80,14 +80,14 @@ export function PersonMenu({
             {step === "menu" && (
               <ul className="mt-4 divide-y divide-line">
                 {friendshipId && <Option title="Remove friend" text="They aren't told. You can add each other again." onClick={() => go("remove")} />}
-                <Option title="Block" text="They can't find you, ask you or offer you trades." onClick={() => go("block")} />
+                <Option title="Block" text="They can't find you, message you or offer you trades." onClick={() => go("block")} />
                 <Option title="Report" text="Tell the person who runs HW Garage about a problem." onClick={() => go("report")} />
               </ul>
             )}
 
             {step === "remove" && (
               <>
-                <p className="mt-3 text-muted">You won&apos;t see each other&apos;s garages, and open offers between you are taken back.</p>
+                <p className="mt-3 text-muted">You won&apos;t see each other&apos;s garages or your chat, and open offers between you are taken back.</p>
                 <div className="mt-6 flex gap-2">
                   {back}
                   <button
@@ -105,7 +105,7 @@ export function PersonMenu({
             {step === "block" && (
               <>
                 <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
-                  <li>They can&apos;t find you, send requests or see your garage.</li>
+                  <li>They can&apos;t find you, message you or see your garage. Your chat closes for both of you.</li>
                   <li>Offers and agreed trades between you are called off, and your trades with them are hidden from you.</li>
                   <li>We don&apos;t tell them. You can unblock them under Friends.</li>
                 </ul>
@@ -136,7 +136,7 @@ export function PersonMenu({
                 }}
               >
                 <p className="mt-2 text-sm text-muted">
-                  They won&apos;t know it was you. Messages they sent you with trade offers and the cars they&apos;re asking for are included. If you&apos;re in danger, call your local emergency number.
+                  They won&apos;t know it was you. The last messages they sent you, in chat and with trade offers, and the cars they&apos;re asking for are included. If you&apos;re in danger, call your local emergency number.
                 </p>
                 <fieldset className="mt-4">
                   <legend className="text-sm font-medium">What&apos;s wrong?</legend>

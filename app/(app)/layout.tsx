@@ -7,7 +7,7 @@ import { Toaster } from "@/components/toaster";
 import { Tour } from "@/components/tour";
 import { isGuest } from "@/lib/guest";
 import { getNavUser } from "@/lib/user";
-import { getFriendRequestCount } from "@/lib/friends";
+import { getFriendsBadge } from "@/lib/friends";
 import { getTradeBadge } from "@/lib/trades";
 import { EnterReveal } from "@/components/portal";
 import { SiteFooter } from "@/components/legal";
@@ -46,8 +46,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 }
 
 async function NavbarWithUser() {
-  const [user, requests, trades] = await Promise.all([getNavUser(), getFriendRequestCount(), getTradeBadge()]);
+  const [user, friends, trades] = await Promise.all([getNavUser(), getFriendsBadge(), getTradeBadge()]);
   // Everyone picks a username first
   if (user?.needsUsername) redirect("/welcome");
-  return <Navbar user={user} badges={{ "/friends": requests, "/trades": trades }} />;
+  return <Navbar user={user} badges={{ "/friends": friends, "/trades": trades }} />;
 }

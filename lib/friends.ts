@@ -2,6 +2,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isGuest } from "@/lib/guest";
+import { getUnread } from "@/lib/chat";
 
 export type Relation = "friend" | "incoming" | "sent";
 
@@ -65,4 +66,10 @@ export async function getFriendRequestCount(): Promise<number> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("friend_request_count");
   return error ? 0 : Number(data) || 0;
+}
+
+// Requests and unread messages together: the number next to Friends in the menu
+export async function getFriendsBadge(): Promise<number> {
+  const [requests, unread] = await Promise.all([getFriendRequestCount(), getUnread()]);
+  return requests + Object.values(unread ?? {}).reduce((a, b) => a + b, 0);
 }

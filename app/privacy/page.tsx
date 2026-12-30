@@ -20,8 +20,8 @@ export default function PrivacyPage() {
           profile picture. We never see your Google password.
         </li>
         <li>
-          <strong className="text-fg">What you add</strong>: cars, wishlist items, prices, notes, photos you upload, and your
-          settings (currency and default prices).
+          <strong className="text-fg">What you add</strong>: cars, wishlist items, prices, notes, photos you upload, messages to
+          friends, and your settings (currency and default prices).
         </li>
         <li>
           <strong className="text-fg">Your username and avatar</strong>: the @username and car avatar you pick. These are
@@ -65,10 +65,26 @@ export default function PrivacyPage() {
         condition and photo, even if you don&apos;t share your collection. They never see what you paid or your notes.
       </p>
 
+      <H2>Chat</H2>
+      <p>
+        You can chat with friends you&apos;ve accepted. In the app, only the two of you can read a chat. Messages aren&apos;t
+        end-to-end encrypted: like everything else here they&apos;re stored in our database, which the person who runs the
+        app could technically open. They only look at messages that are part of a report, or when the law or keeping the
+        service safe requires it. If you send a car, your friend sees its name, details, condition and photo, even if you
+        don&apos;t share your collection, never what you paid or your notes.
+      </p>
+      <p>
+        Messages stay until you delete them. Deleting one you sent removes it for both of you, and Profile → Delete my
+        messages removes everything you ever sent. If you stop being friends, or one of you blocks the other, the chat closes
+        for both but isn&apos;t deleted: it&apos;s back if you become friends again. If either of you deletes their account, the whole
+        chat is deleted. We remember which messages you&apos;ve read to show you a count, and never tell the sender.
+      </p>
+
       <H2>Blocking and reporting</H2>
       <p>
         If you block someone, only you can see that. If you report someone, we keep your report, their username, name and
-        avatar at that moment, messages they sent you with trade offers, and, if you were friends, the cars they were asking for. Only the person who runs the app can read it,
+        avatar at that moment, the last messages they sent you (up to 50 from chat and 10 from trade offers), and, if you were
+        friends, the cars they were asking for. Messages in a report stay in it even if they&apos;re deleted from the chat. Only the person who runs the app can read it,
         to decide what to do. We don&apos;t tell the other person who reported them. If you delete your account, your
         reports stay but no longer say they came from you. If the reported person deletes theirs, reports about them are
         deleted. Reports aren&apos;t part of Download my data: contact us if you want a copy of yours.
@@ -142,7 +158,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong className="text-fg">Delete your account</strong>: Profile → Delete account. This permanently removes your
-          account, cars, wishlist, settings and uploaded photos.
+          account, cars, wishlist, settings, uploaded photos and chats.
         </li>
       </ul>
 

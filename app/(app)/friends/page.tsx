@@ -6,6 +6,7 @@ import { Bar } from "@/components/skeletons";
 import { AddFriend, FriendRow, ShareUsername } from "@/components/friends";
 import { BlockedRow } from "@/components/person-menu";
 import { getBlocked, getFriends, type Friend } from "@/lib/friends";
+import { getUnread } from "@/lib/chat";
 import { getNavUser } from "@/lib/user";
 
 export const metadata: Metadata = { title: "Friends" };
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Friends" };
 export default function FriendsPage() {
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Friends" subtitle="Add collectors by their username, then open their garage to see what they're trading and hunting for." />
+      <PageHeader title="Friends" subtitle="Add collectors by their username, then chat, or open their garage to see what they're trading and hunting for." />
       <div className="space-y-4">
         <section className="card p-4 sm:p-6">
           <h2 className="font-semibold">Add a friend</h2>
@@ -52,7 +53,7 @@ async function MyUsername() {
   );
 }
 
-function List({ title, people, note }: { title: string; people: Friend[]; note?: string }) {
+function List({ title, people, note, unread }: { title: string; people: Friend[]; note?: string; unread?: Record<string, number> | null }) {
   if (!people.length) return null;
   return (
     <section className="card p-4 sm:p-6">
@@ -62,7 +63,7 @@ function List({ title, people, note }: { title: string; people: Friend[]; note?:
       {note && <p className="mt-1 text-sm text-muted">{note}</p>}
       <ul className="mt-1 divide-y divide-line">
         {people.map((f) => (
-          <FriendRow key={f.friendshipId} friend={f} />
+          <FriendRow key={f.friendshipId} friend={f} unread={unread ? (unread[f.username] ?? 0) : undefined} />
         ))}
       </ul>
     </section>
@@ -88,7 +89,7 @@ async function Blocked() {
 }
 
 async function Lists() {
-  const all = await getFriends();
+  const [all, unread] = await Promise.all([getFriends(), getUnread()]);
   if (!all)
     return (
       <p className="card p-4 text-sm text-muted sm:p-6">
@@ -96,12 +97,13 @@ async function Lists() {
       </p>
     );
   const of = (r: Friend["relation"]) => all.filter((f) => f.relation === r);
-  const friends = of("friend");
+  // Whoever wrote to you first
+  const friends = of("friend").sort((a, b) => (unread?.[b.username] ? 1 : 0) - (unread?.[a.username] ? 1 : 0));
   return (
     <>
       <List title="Requests" people={of("incoming")} />
       {friends.length ? (
-        <List title="Friends" people={friends} />
+        <List title="Friends" people={friends} unread={unread} />
       ) : (
         <section className="card px-6 py-10 text-center">
           <h2 className="font-semibold">No friends yet</h2>

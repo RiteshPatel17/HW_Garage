@@ -26,6 +26,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 - 🤝 **Friends**: add collectors by username and see what they share: cars for trade or sale, and their wishlist.
 - 🔁 **Trades**: offer your cars for a friend's. They accept, decline or counter; once you've met up and both tapped Done, the cars change garages. Wishlist matches show who has what you want.
 - 🙋 **Car requests**: ask your friends for a car. Whoever has it offers theirs, you pick what to give, and it becomes a normal trade.
+- 💬 **Chat**: private messages between friends, with cars from your garage attached. Delete what you sent for both of you.
 
 **Settings**
 - 💱 **Currency per user**: USD, CAD, INR, EUR, GBP and more.
@@ -66,7 +67,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
    - `supabase/schema.sql` (tables, security rules, photo storage)
    - `supabase/migrations/002_profile_currency.sql` (currency and default prices)
    - `supabase/migrations/003_account_deletion.sql` (delete account, photo upload limits)
-   - `supabase/migrations/004_case_letter.sql` to `012_car_requests.sql`, in order (cases, usernames, friends, sharing, car values, trades, security limits, block and report, car requests). In 010, put in your own Supabase project id
+   - `supabase/migrations/004_case_letter.sql` to `013_chat.sql`, in order (cases, usernames, friends, sharing, car values, trades, security limits, block and report, car requests, chat). In 010, put in your own Supabase project id
    - To read reports people send, run `supabase/reports.sql` in the SQL Editor
 
 4. **Turn on Google sign-in.** In Supabase → Authentication → Sign In / Providers → Google, add your Google OAuth client.

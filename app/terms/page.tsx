@@ -31,8 +31,8 @@ export default function TermsPage() {
 
       <H2>Your content</H2>
       <p>
-        Everything you add (cars, notes, photos) stays yours. You give us permission only to store and show it to you so
-        the app works. Only upload photos you took or have the right to use, and nothing illegal, hateful or containing
+        Everything you add (cars, notes, photos, messages) stays yours. You give us permission only to store it and show it
+        to you, and to the friends you share it with or send it to, so the app works. Only upload photos you took or have the right to use, and nothing illegal, hateful or containing
         other people&apos;s personal information.
       </p>
 
@@ -53,7 +53,8 @@ export default function TermsPage() {
       <H2>Fair use</H2>
       <p>
         Don&apos;t try to access other people&apos;s data, overload the service, scrape it, or get around its security.
-        Don&apos;t harass, threaten, scam or spam people, or use an offensive username. You can block or report anyone who
+        Don&apos;t harass, threaten, scam or spam people in chat or anywhere else, ask anyone for private details or pictures,
+        or use an offensive username. You can block or report anyone who
         does. We may suspend accounts that break these rules.
       </p>
 

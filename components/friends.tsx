@@ -6,7 +6,7 @@ import { acceptFriendRequest, findUser, removeFriendship, sendFriendRequest } fr
 import type { Friend, FoundUser } from "@/lib/friends";
 import { normalizeUsername, USERNAME_MAX } from "@/lib/username";
 import { Avatar } from "./ui";
-import { CheckIcon, SearchIcon } from "./icons";
+import { ChatIcon, CheckIcon, SearchIcon } from "./icons";
 import { PersonMenu } from "./person-menu";
 
 // Your own username, ready to send to someone
@@ -118,7 +118,8 @@ export function AddFriend() {
 }
 
 // One person in a list, with the buttons that fit: accept/decline or cancel, and the menu to remove, block or report
-export function FriendRow({ friend }: { friend: Friend }) {
+// unread: messages waiting, or undefined when chat isn't set up
+export function FriendRow({ friend, unread }: { friend: Friend; unread?: number }) {
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -168,9 +169,27 @@ export function FriendRow({ friend }: { friend: Friend }) {
           </button>
         )}
       </div>
-      <div className="order-1 sm:order-2">
+      <div className="order-1 flex sm:order-2">
+        {isFriend && unread !== undefined && <ChatLink username={friend.username} unread={unread} />}
         <PersonMenu username={friend.username} friendshipId={isFriend ? friend.friendshipId : undefined} />
       </div>
     </li>
+  );
+}
+
+function ChatLink({ username, unread }: { username: string; unread: number }) {
+  return (
+    <Link href={`/friends/${username}/chat`} prefetch={false} className={`icon-btn relative ${unread ? "text-accent" : ""}`}>
+      <ChatIcon width={22} height={22} />
+      <span className="sr-only">
+        Chat with @{username}
+        {unread > 0 && `, ${unread} unread`}
+      </span>
+      {unread > 0 && (
+        <span aria-hidden="true" className="absolute right-0 top-0.5 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-semibold leading-5 text-accent-fg">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+    </Link>
   );
 }

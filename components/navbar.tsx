@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { CloseIcon, FlagIcon, GridIcon, HeartIcon, HomeIcon, MenuIcon, PlusIcon, TradeIcon, UserIcon } from "./icons";
+import { CHAT_READ } from "@/lib/chat-types";
 import { SignUpButton, useGuest } from "./guest";
 import { startTour } from "./tour";
 import { ThemeToggle } from "./theme";
@@ -22,7 +23,7 @@ const links = [
   { href: "/news", label: "News" },
 ];
 
-// Small count on a link when something is waiting there (friend requests, trade offers)
+// Small count on a link when something is waiting there (friend requests, messages, trade offers)
 function CountBadge({ count = 0, onDark }: { count?: number; onDark?: boolean }) {
   if (!count) return null;
   return (
@@ -63,9 +64,40 @@ function useDismiss(open: boolean, close: () => void) {
   return [ref, buttonRef] as const;
 }
 
-export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: Record<string, number> }) {
+// The count next to Friends, kept fresh so a new message shows without reloading: when you change page,
+// come back to the tab or read a chat, and once a minute
+function useFriendsBadge(fromServer: number, off: boolean) {
+  const pathname = usePathname();
+  const [state, setState] = useState({ fromServer, count: fromServer });
+  if (state.fromServer !== fromServer) setState({ fromServer, count: fromServer });
+
+  useEffect(() => {
+    if (off) return;
+    let gone = false;
+    const check = async () => {
+      if (document.hidden) return;
+      const r = await fetch("/api/chat").then((r) => (r.ok && !r.redirected ? r.json() : null)).catch(() => null);
+      if (!gone && typeof r?.waiting === "number") setState((s) => ({ ...s, count: r.waiting }));
+    };
+    const timer = setInterval(check, 60_000);
+    void check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener(CHAT_READ, check);
+    return () => {
+      gone = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener(CHAT_READ, check);
+    };
+  }, [off, pathname]);
+  return state.count;
+}
+
+export function Navbar({ user, badges: fromServer = {} }: { user: NavUser | null; badges?: Record<string, number> }) {
   const pathname = usePathname();
   const guest = useGuest();
+  const friends = useFriendsBadge(fromServer["/friends"] ?? 0, guest);
+  const badges: Record<string, number> = { ...fromServer, "/friends": friends };
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [menuRef, menuButtonRef] = useDismiss(menuOpen, () => setMenuOpen(false));
@@ -161,10 +193,16 @@ export function Navbar({ user, badges = {} }: { user: NavUser | null; badges?: R
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="icon-btn lg:hidden"
+              aria-label={menuOpen ? "Close menu" : friends > 0 ? `Open menu, ${friends} waiting in Friends` : "Open menu"}
+              className="icon-btn relative lg:hidden"
             >
               {menuOpen ? <CloseIcon /> : <MenuIcon />}
+              {/* Friends isn't one of the tabs on phones, so its count shows here */}
+              {!menuOpen && friends > 0 && (
+                <span aria-hidden="true" className="absolute right-0.5 top-0.5 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-semibold leading-5 text-accent-fg">
+                  {friends > 9 ? "9+" : friends}
+                </span>
+              )}
             </button>
           </div>
         </nav>
@@ -231,8 +269,8 @@ const tabs = [
 export function BottomTabs({ waiting }: { waiting: Promise<number> }) {
   const pathname = usePathname();
   const trades = use(waiting);
-  // A car's page and new offers have their own bar with a button down there
-  if (pathname === "/trades/new" || (pathname.startsWith("/cars/") && pathname !== "/cars/new")) return null;
+  // A car's page, new offers and chats have their own bar down there
+  if (pathname === "/trades/new" || /^\/friends\/[^/]+\/chat$/.test(pathname) || (pathname.startsWith("/cars/") && pathname !== "/cars/new")) return null;
   return (
     <nav aria-label="Main pages" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid max-w-lg grid-cols-5">

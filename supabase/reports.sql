@@ -7,6 +7,7 @@ select
   r.reason,
   r.details,
   r.seen -> 'messages'       as their_trade_messages,
+  r.seen -> 'chat'           as their_chat_messages,
   r.seen -> 'requests'       as their_requests,
   w.username                 as sent_by,
   (select count(distinct o.reporter) from public.reports o where o.reported = r.reported and o.status = 'open') as people,

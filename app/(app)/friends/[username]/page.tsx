@@ -7,6 +7,8 @@ import { getGarage, type SharedCar, type SharedWish } from "@/lib/sharing-data";
 import { Avatar, BackLink, CAR_GRID, CarName, PEG_WALL, StatusBadge, TypeBadge } from "@/components/ui";
 import { PegCard } from "@/components/peg-card";
 import { PersonMenu } from "@/components/person-menu";
+import { ChatIcon } from "@/components/icons";
+import { getUnread } from "@/lib/chat";
 import { getFriends } from "@/lib/friends";
 
 export const metadata: Metadata = { title: "Garage" };
@@ -34,6 +36,7 @@ export default async function GaragePage({ params }: PageProps<"/friends/[userna
     );
 
   const friendship = garage.self ? undefined : (await getFriends())?.find((f) => f.username === garage.username);
+  const unread = await getUnread(); // null: chat isn't set up
   const { self, sharing, cars, wishlist, currency } = garage;
   const trade = cars.filter((c) => c.status === "for_trade");
   const sale = cars.filter((c) => c.status === "for_sale");
@@ -67,6 +70,11 @@ export default async function GaragePage({ params }: PageProps<"/friends/[userna
           {garage.name && <p className="truncate text-muted">{garage.name}</p>}
           {matches.length > 0 && <p className="mt-1 text-sm font-medium text-accent first-letter:uppercase">{matches.join(", ")}</p>}
         </div>
+        {friendship && unread && (
+          <Link href={`/friends/${garage.username}/chat`} prefetch={false} className="btn btn-ghost shrink-0">
+            <ChatIcon /> Chat
+          </Link>
+        )}
         {!self && <PersonMenu username={garage.username} friendshipId={friendship?.friendshipId} leave />}
       </header>
 

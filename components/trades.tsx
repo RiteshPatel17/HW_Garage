@@ -47,8 +47,8 @@ const CONFIRM: Partial<Record<Answer, { text: string; yes: string }>> = {
   cancel: { text: "Call off this trade? Nothing changes garages.", yes: "Call it off" },
 };
 
-// mine: your cars, for swapping yours for another one before you answer
-export function TradeCard({ trade: t, mine = [] }: { trade: Trade; mine?: TradeCar[] }) {
+// mine: your cars, for swapping yours for another one before you answer. chat: you can message them
+export function TradeCard({ trade: t, mine = [], chat = false }: { trade: Trade; mine?: TradeCar[]; chat?: boolean }) {
   const [busy, start] = useTransition();
   const [asking, setAsking] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -228,6 +228,11 @@ export function TradeCard({ trade: t, mine = [] }: { trade: Trade; mine?: TradeC
                   <button type="button" className="btn btn-primary flex-1 sm:flex-none" disabled={busy} onClick={() => setAsking("done")}>
                     Done
                   </button>
+                )}
+                {chat && (
+                  <Link href={`/friends/${t.other.username}/chat`} prefetch={false} className="btn btn-ghost flex-1 sm:flex-none">
+                    Chat
+                  </Link>
                 )}
                 <button type="button" className="btn btn-ghost flex-1 sm:flex-none" disabled={busy} onClick={() => setAsking("cancel")}>
                   Call off
