@@ -46,6 +46,8 @@ export function DashboardSkeleton() {
           </div>
         ))}
       </div>
+      <Bar className="mt-10 h-8 w-48" />
+      <Bar className="mt-3 h-60" />
       <SetSkeleton />
     </Loading>
   );

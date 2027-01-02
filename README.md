@@ -19,6 +19,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 - ⚡ **Quick add**: the catalog is a wall of cards. Tap **Add** on as many as you like without leaving the page; adding the same car again counts one more.
 - 🏆 **TH / STH first**: Treasure Hunts and Super Treasure Hunts sit at the top of each mainline year, with case letters (A, B, C…).
 - 📸 **Photos**: from the wiki, from your camera, or found on the wiki by name.
+- 📊 **Charts**: the dashboard shows what you added over time, by type and by series, in cars or money.
 - 📦 **Inventory**: quantity, condition (carded, loose, damaged card), purchase price and notes.
 - 💰 **Selling**: mark cars for sale or sold, with asking and sold prices.
 - ❤️ **Wishlist**: every car you're hunting is an empty peg with a ghost of its photo. Tap the heart on a car in Add car to hunt for it, and Found it to fill its card in. Shows which friends have it, with priorities.

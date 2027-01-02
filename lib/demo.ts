@@ -8,6 +8,8 @@ import type { Trade, TradeCar, WishMatches } from "./trades";
 const wiki = (path: string) => `https://static.wikia.nocookie.net/hotwheels/images/${path}/revision/latest/scale-to-width-down/600`;
 const id = (n: number) => `00000000-0000-4000-8000-0000000d00${String(n).padStart(2, "0")}`;
 
+const MONTHS = ["12", "12", "12", "11", "10", "10", "08", "07", "05"]; // when car n was added in 2026
+
 const car = (n: number, name: string, series: string, toy: string, photo: string, more: Partial<Car> = {}): Car => ({
   id: id(n),
   name,
@@ -28,8 +30,8 @@ const car = (n: number, name: string, series: string, toy: string, photo: string
   asking_price: null,
   sold_price: null,
   sold_at: null,
-  created_at: `2026-12-${20 - n}T12:00:00Z`,
-  updated_at: `2026-12-${20 - n}T12:00:00Z`,
+  created_at: `2026-${MONTHS[n] ?? "12"}-${20 - Math.min(n, 9)}T12:00:00Z`,
+  updated_at: "2026-12-19T12:00:00Z",
   ...more,
 });
 

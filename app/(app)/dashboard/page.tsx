@@ -7,7 +7,9 @@ import { isGuest } from "@/lib/guest";
 import { findSets } from "@/lib/sets";
 import { getNavUser } from "@/lib/user";
 import { formatMoney, type Car, type Currency } from "@/lib/cars";
+import { chartData } from "@/lib/charts";
 import { getCurrency } from "@/lib/currency";
+import { CollectionCharts } from "@/components/collection-charts";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { GetStarted } from "@/components/get-started";
 import { NewestTrack } from "@/components/newest-track";
@@ -58,6 +60,10 @@ async function DashboardContent() {
           <NewestTrack cars={(owned.length ? owned : cars).slice(0, 6)} />
           {start}
           <Stats cars={cars} currency={currency} />
+          {/* The sample garage stands still in time: its charts end at its newest car */}
+          {owned.length > 0 && (
+            <CollectionCharts data={chartData(owned, guest ? Date.parse(owned[0].created_at) : undefined)} currency={currency} />
+          )}
           <Suspense fallback={<SetSkeleton />}>
             <Finish cars={cars} guest={guest} />
           </Suspense>
