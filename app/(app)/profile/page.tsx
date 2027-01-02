@@ -53,7 +53,7 @@ export default function ProfilePage() {
         <section className="card p-4 sm:p-6">
           <h2 className="font-semibold">Default prices</h2>
           <p className="mt-1 text-sm text-muted">
-            Filled in as the purchase price when you add a car, including Quick add. Pick a series and set what it costs in
+            Filled in as the purchase price when you add a car, including with one tap. Pick a series and set what it costs in
             store. THs and STHs use the Mainline price.
           </p>
           <Suspense fallback={<Bar className="mt-4 h-32 w-full rounded-xl" />}>

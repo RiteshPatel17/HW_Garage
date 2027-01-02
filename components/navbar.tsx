@@ -15,7 +15,7 @@ import { Avatar, Logo, SignOutButton, type NavUser } from "./ui";
 export type { NavUser };
 
 // One list feeds both the desktop bar and the mobile menu
-const links = [
+export const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/collection", label: "Collection" },
   { href: "/wishlist", label: "Wishlist" },
@@ -29,7 +29,7 @@ const links = [
 function CountBadge({ count = 0, onDark }: { count?: number; onDark?: boolean }) {
   if (!count) return null;
   return (
-    <span className={`ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold leading-5 ${
+    <span key={count} className={`badge-in ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold leading-5 ${
         onDark ? "bg-brand text-brand-fg" : "bg-accent text-accent-fg"
       }`}>
       {count > 9 ? "9+" : count}
@@ -100,7 +100,7 @@ export function Navbar({ user, badges: fromServer = {} }: { user: NavUser | null
   const guest = useGuest();
   const friends = useFriendsBadge(fromServer["/friends"] ?? 0, guest);
   const badges: Record<string, number> = { ...fromServer, "/friends": friends };
-  const shown = guest ? links.filter((l) => guestCanOpen(l.href)) : links;
+  const shown = guest ? LINKS.filter((l) => guestCanOpen(l.href)) : LINKS;
   const admin = "/admin" in badges;
   const notInTabs = friends + (badges["/admin"] ?? 0); // what phones only see behind the menu button
   const [menuOpen, setMenuOpen] = useState(false);

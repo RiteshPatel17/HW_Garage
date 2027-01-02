@@ -8,6 +8,7 @@ import { CONDITION_LABEL, STATUS_LABEL, formatMoney, subtitle, type Car, type Cu
 import { askToAdd, askToSignUp, useGuest } from "./guest";
 import { MinusIcon, PlusIcon } from "./icons";
 import { PegCard, PegStrip } from "./peg-card";
+import { Roll } from "./roll";
 import { Sheet, useCloseSheet } from "./sheet";
 import { CAR_GRID, CarImage, CarName, PEG_WALL, StatusBadge } from "./ui";
 import { useHideMoney } from "./stats-panel";
@@ -104,7 +105,7 @@ function QuickCard({ car, currency, onRemove }: { car: Car; currency: Currency; 
                 <MinusIcon />
               </button>
               <b className="min-w-10 text-center text-lg tabular-nums" aria-live="polite">
-                {quantity}
+                <Roll value={quantity} />
               </b>
               <button type="button" className="icon-btn bg-raised text-fg" onClick={() => step(1)} disabled={quantity >= 9999} aria-label="One more">
                 <PlusIcon />

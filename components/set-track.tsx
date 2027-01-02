@@ -4,6 +4,7 @@
 import { useState, useTransition } from "react";
 import { deleteWish, quickAddWish } from "@/app/(app)/actions";
 import type { CarSet, SetSlot } from "@/lib/sets";
+import { Roll } from "./roll";
 import { askToWish, useGuest } from "./guest";
 import { BackIcon, ChevronIcon, HeartIcon, PlusIcon } from "./icons";
 import { toast } from "./toaster";
@@ -48,7 +49,7 @@ export function SetTrack({ sets }: { sets: CarSet[] }) {
           </p>
         </div>
         <p className="shrink-0 font-display text-3xl font-bold leading-none tabular-nums">
-          {have} of {total}
+          <Roll value={have} /> of <Roll value={total} />
         </p>
       </div>
       <Road share={have / total} />

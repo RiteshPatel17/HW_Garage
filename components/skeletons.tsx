@@ -221,16 +221,9 @@ export function CarFormSkeleton() {
 // "Find your car" while the line/year list loads
 export function CatalogResultsSkeleton() {
   return (
-    <div className="space-y-1" aria-hidden="true">
-      {Array.from({ length: 5 }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 p-2">
-          <Bar className="h-12 w-16 shrink-0 rounded-lg" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <Bar className="h-4 w-3/5" />
-            <Bar className="h-3.5 w-2/5" />
-          </div>
-          <Bar className="size-9 rounded-xl" />
-        </div>
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4" aria-hidden="true">
+      {Array.from({ length: 8 }, (_, i) => (
+        <Bar key={i} className="h-72 rounded-[9px]" />
       ))}
     </div>
   );
@@ -238,31 +231,25 @@ export function CatalogResultsSkeleton() {
 
 export function AddCarBodySkeleton() {
   return (
-    <div className="space-y-4">
-      <div className="card p-4 sm:p-6" aria-hidden="true">
-        <Bar className="h-5 w-28" />
-        <Bar className="mt-2 h-4 w-72 max-w-full" />
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Bar key={i} className="h-11 rounded-xl" />
-          ))}
-        </div>
-        <div className="mt-4">
-          <CatalogResultsSkeleton />
-        </div>
+    <>
+      <div className="card mb-4 grid grid-cols-3 gap-2 p-3 md:grid-cols-6" aria-hidden="true">
+        <Bar className="h-11 rounded-xl" />
+        <Bar className="h-11 rounded-xl" />
+        <Bar className="h-11 rounded-xl" />
+        <Bar className="col-span-3 h-11 rounded-xl" />
       </div>
-      <CarFormSkeleton />
-    </div>
+      <CatalogResultsSkeleton />
+    </>
   );
 }
 
 export function AddCarSkeleton() {
   return (
-    <div className="mx-auto max-w-2xl">
+    <>
       <Bar className="mb-4 h-5 w-24" />
-      <HeaderSkeleton subtitle={false} />
+      <HeaderSkeleton />
       <AddCarBodySkeleton />
-    </div>
+    </>
   );
 }
 

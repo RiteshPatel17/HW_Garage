@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FIRST_YEAR, LINES, catalogDefaults, defaultYear, findLine, latestYear, ownedCount, ownedKey, wishKey, type CatalogCar, type OwnedCounts, type WishIds } from "@/lib/catalog-lines";
 import { deleteWish, quickAddCar, quickAddWish } from "@/app/(app)/actions";
 import { askToAdd, askToSignUp, askToWish, useGuest } from "./guest";
 import { CameraIcon, CheckIcon, CloseIcon, HeartIcon, PlusIcon, SearchIcon } from "./icons";
-import { CarImage, CarName, TypeBadge, WikiLink } from "./ui";
+import { PegStrip } from "./peg-card";
+import { Roll } from "./roll";
+import { CarImage, CarName } from "./ui";
 import { CatalogResultsSkeleton } from "./skeletons";
 
-const PAGE = 60;
+const PAGE = 48;
 // Bump when the catalog data changes, so browsers skip their cached copy of the lists
 const CATALOG_VERSION = 9;
 
@@ -89,8 +92,12 @@ function useAllYears(lineId: string, years: number[], enabled: boolean, attempt:
   };
 }
 
-// One catalog car: tap to fill the form, open its wiki page, or quick add it
-function CatalogRow({
+// The list's photos are too small for a card, and the saved ones bigger than it needs
+const cardPhoto = (c: CatalogCar) => c.photo?.replaceAll("scale-to-width-down/600", "scale-to-width-down/320") ?? c.thumb;
+const GRID = "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4";
+
+// One catalog car as a store card: tap it for the details, or add it or wish for it right here
+function CatalogCard({
   c,
   meta,
   showCase,
@@ -109,67 +116,31 @@ function CatalogRow({
   onPick: (car: CatalogCar) => void;
   onAdded: () => void;
 }) {
-  // For cars you don't have yet (or already wished for, so it can be taken off again)
-  const heart = count === 0 || wishId !== null;
   return (
-    <li className="flex items-center sm:gap-1">
-      <button
-        type="button"
-        onClick={() => onPick(c)}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-2 pl-1.5 text-left sm:p-2 transition-colors hover:bg-raised focus-visible:bg-raised"
-      >
-        <span className="relative shrink-0" title={c.photoSource === "model" ? "Photo of this model, colour may differ" : undefined}>
-          <CarImage src={c.thumb} alt="" className="h-12 w-16 rounded-lg sm:w-20" />
-          {count > 0 && (
-            <span
-              key={count}
-              title={`You have ${count} in your collection`}
-              className="anim-pop absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-ok px-1.5 text-center text-[11px] font-semibold leading-5 text-bg tabular-nums shadow-sm ring-2 ring-surface"
-            >
-              {count}
-              <span className="sr-only"> in your collection</span>
-            </span>
-          )}
-          {c.photoSource === "model" && !c.pair && (
-            <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 text-[9px] font-medium leading-3 text-white">Model</span>
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            {c.collectorNumber && (
-              <span className="hidden shrink-0 text-xs font-medium tabular-nums text-subtle sm:inline">#{c.collectorNumber}</span>
-            )}
-            {c.pair ? (
-              <CarName name={c.name} className="text-sm font-medium sm:text-base" />
-            ) : (
-              <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere] sm:block sm:truncate sm:text-base">{c.name}</span>
-            )}
+    <li data-theme="light" className="peg-face relative">
+      <PegStrip type={c.type}>{c.caseLetter && showCase && <span>Case {c.caseLetter}</span>}</PegStrip>
+      <div className="relative">
+        <CarImage src={cardPhoto(c)} alt="" className="aspect-[4/3] w-full" />
+        {count > 0 && (
+          <span className="absolute left-2 top-2 rounded-full bg-ok px-2 text-xs font-semibold leading-6 text-bg">
+            You have <Roll value={count} />
           </span>
-          <span className="block truncate text-sm text-muted">
-            {meta}
+        )}
+        {c.photoSource === "model" && !c.pair && (
+          <span title="Photo of this model, colour may differ" className="absolute bottom-1 left-2 rounded bg-black/60 px-1.5 text-[11px] font-medium leading-4 text-white">
+            Model
           </span>
-          {/* Phones: type and case go under the name, so the name keeps the width */}
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-subtle empty:hidden sm:hidden">
-            <TypeBadge type={c.type} />
-            {c.caseLetter && showCase && <span>Case {c.caseLetter}</span>}
-            {c.collectorNumber && <span className="tabular-nums">#{c.collectorNumber}</span>}
-          </span>
-        </span>
-        <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
-          <TypeBadge type={c.type} />
-          {c.caseLetter && showCase && <span className="text-xs font-medium text-subtle">Case {c.caseLetter}</span>}
-        </span>
-      </button>
-      {/* Phones: the heart takes the wiki link's place, so the car's name keeps its room */}
-      <span className={heart ? "hidden sm:inline-flex" : "inline-flex"}>
-        <WikiLink name={c.name} href={c.wikiUrl} compact />
-      </span>
-      {heart && <WishButton car={c} wishId={wishId} onWish={onWish} />}
-      <QuickAdd
-        car={c}
-        count={count}
-        onAdded={onAdded}
-      />
+        )}
+      </div>
+      <div className="flex flex-1 flex-col p-3">
+        <button type="button" onClick={() => onPick(c)} className="card-open">
+          <CarName name={c.name} wrap className="font-semibold leading-snug" />
+        </button>
+        <p className="mb-3 mt-0.5 line-clamp-2 text-sm text-muted">{[c.collectorNumber && `#${c.collectorNumber}`, meta].filter(Boolean).join(" · ")}</p>
+        <QuickAdd car={c} count={count} onAdded={onAdded} />
+      </div>
+      {/* For cars you don't have yet (or already wished for, so it can be taken off again) */}
+      {(count === 0 || wishId !== null) && <WishButton car={c} wishId={wishId} onWish={onWish} />}
     </li>
   );
 }
@@ -242,7 +213,7 @@ const ALL_YEARS = Array.from({ length: latestYear() - FIRST_YEAR + 1 }, (_, i) =
 const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’`]/g, "");
 
 // One tap: save the car straight to the collection (carded, qty 1). Tapping again counts one more.
-// count: how many the user has (shown as a bubble on the photo); onAdded bumps it after each quick add
+// count: how many the user has; onAdded bumps it after each quick add
 function QuickAdd({ car, count, onAdded }: { car: CatalogCar; count: number; onAdded: () => void }) {
   const [pending, start] = useTransition();
   const [added, setAdded] = useState(0);
@@ -262,36 +233,28 @@ function QuickAdd({ car, count, onAdded }: { car: CatalogCar; count: number; onA
     });
   }
 
-  const label = error
-    ? `Couldn't add ${car.name}. Tap to try again.`
-    : count
-      ? `You have ${count} ${car.name} in your collection. Tap to add one more.`
-      : `Quick add ${car.name} to your collection`;
-
   return (
-    <span className="relative shrink-0">
-      <button
-        type="button"
-        onClick={add}
-        disabled={pending}
-        title={error || (count ? `You have ${count} in your collection. Tap to add one more` : "Quick add to collection")}
-        className={`icon-btn disabled:cursor-wait ${
-          error ? "text-danger" : saved ? "bg-ok-soft text-ok hover:bg-ok-soft hover:text-ok" : "hover:text-accent"
-        }`}
-      >
-        {pending ? (
-          <span className="size-[18px] animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
-        ) : saved ? (
-          // key: pops again each time one more is added
-          <span key={added} className="anim-pop inline-flex">
-            <CheckIcon width={18} height={18} />
-          </span>
-        ) : (
-          <PlusIcon width={18} height={18} />
-        )}
-        <span className="sr-only">{label}</span>
-      </button>
-    </span>
+    <button
+      type="button"
+      onClick={add}
+      disabled={pending}
+      className={`btn relative mt-auto h-11 w-full px-2 disabled:cursor-wait ${error ? "btn-ghost text-danger" : saved ? "bg-ok-soft text-ok" : "btn-ghost"}`}
+    >
+      {pending ? (
+        <span className="size-[18px] animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+      ) : saved ? (
+        // key: draws again each time one more is added
+        <CheckIcon key={added} width={18} height={18} className="check-in" />
+      ) : (
+        <PlusIcon width={18} height={18} />
+      )}
+      {error ? "Try again" : saved ? "Added" : count ? "Add another" : "Add"}
+      <span className="sr-only">
+        {" "}
+        {car.name}
+        {error && `. ${error}`}
+      </span>
+    </button>
   );
 }
 
@@ -308,8 +271,8 @@ function WishButton({ car, wishId, onWish }: { car: CatalogCar; wishId: string |
     setError("");
     start(async () => {
       if (wishId) {
-        await deleteWish(wishId);
-        return onWish(null);
+        const { ok } = await deleteWish(wishId);
+        return ok ? onWish(null) : setError("Couldn't remove it. Tap to try again.");
       }
       const r = await quickAddWish(catalogDefaults(car));
       if (r.ok) onWish(r.id);
@@ -324,7 +287,7 @@ function WishButton({ car, wishId, onWish }: { car: CatalogCar; wishId: string |
       disabled={pending}
       aria-pressed={on}
       title={label}
-      className={`icon-btn shrink-0 disabled:cursor-wait disabled:opacity-50 ${error ? "text-danger" : on ? "text-accent" : "hover:text-accent"}`}
+      className={`icon-btn absolute right-1.5 top-11 rounded-full bg-surface/90 disabled:cursor-wait disabled:opacity-50 ${error ? "text-danger" : on ? "text-accent" : "hover:text-accent"}`}
     >
       <span key={String(on)} className={on ? "anim-pop inline-flex" : "inline-flex"}>
         <HeartIcon width={18} height={18} fill={on ? "currentColor" : "none"} />
@@ -343,7 +306,7 @@ export function CatalogPicker({
 }: {
   initialYear?: number;
   initialQuery?: string;
-  onPick: (car: CatalogCar) => void;
+  onPick: (car: CatalogCar | null) => void; // null: fill it in by hand
   owned?: OwnedCounts;
   wished?: WishIds;
 }) {
@@ -389,6 +352,7 @@ export function CatalogPicker({
 
   async function scan(file: File | undefined) {
     if (!file) return;
+    toTop(); // where the result shows
     try {
       setLookup({ status: "photo" });
       const result = await readCardPhoto(file);
@@ -423,6 +387,7 @@ export function CatalogPicker({
   }
 
   function findTyped(code: string) {
+    toTop();
     if (guest) return askToSignUp({ title: "Sign up to look up toy numbers" });
     findCodes([code.toUpperCase()]).catch((e: Error) => setLookup({ status: "error", message: e.message }));
   }
@@ -465,132 +430,145 @@ export function CatalogPicker({
     });
   }, [cars, q, activeCase, activeSeries]);
 
-  const reset = () => setShown(PAGE);
+  // A new search starts at the top of the list
+  const top = useRef<HTMLElement>(null);
+  const toTop = () => {
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView();
+  };
+  const reset = () => {
+    setShown(PAGE);
+    toTop();
+  };
+  const addedHere = Object.values(added).reduce((n, x) => n + x, 0);
   const filterLabel = activeCase ? `case ${activeCase}` : activeSeries;
 
   return (
-    <section aria-labelledby="catalog-title" data-tour="catalog" className="card p-4 sm:p-6">
-      <h2 id="catalog-title" className="font-semibold">
-        Find your car
-      </h2>
-      <p className="mt-1 text-sm text-muted">Pick the line and year, find the car, and the details fill in for you.</p>
-
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,11rem)_auto_minmax(0,13rem)_minmax(0,1fr)]">
-        <select
-          value={line.id}
-          onChange={(e) => {
-            setLineId(e.target.value);
-            setCaseLetter("");
-            setSeries("");
-            reset();
-          }}
-          aria-label="Line"
-          className="field min-w-0"
-        >
-          {LINES.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={activeYear ?? ""}
-          onChange={(e) => {
-            setYear(Number(e.target.value));
-            setSeries("");
-            reset();
-          }}
-          disabled={!years.length}
-          aria-label="Year"
-          className="field min-w-0 disabled:opacity-50"
-        >
-          {!years.length && <option value="">{yearsLoad.status === "loading" ? "Year…" : "No years"}</option>}
-          {years.length > 1 && <option value={ALL}>All years</option>}
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
-
-        {mainline ? (
+    <section ref={top} aria-label="Find your car" className="scroll-mt-20">
+      {/* Stays on screen while you scroll. Phones have less room: there the menus slide away under the top bar. */}
+      <div data-tour="catalog" className="card sticky top-2 z-20 gap-2 p-3 shadow-[0_0_0_9px_var(--bg)] md:top-[4.5rem] md:flex">
+        <div className="mb-2 grid grid-cols-3 gap-2 max-sm:[&>select]:px-1 md:mb-0 md:w-[30rem]">
           <select
-            value={activeCase}
+            value={line.id}
             onChange={(e) => {
-              setCaseLetter(e.target.value);
+              setLineId(e.target.value);
+              setCaseLetter("");
+              setSeries("");
               reset();
             }}
-            disabled={cases.length === 0}
-            aria-label="Case"
-            className="field min-w-0 disabled:opacity-50"
+            aria-label="Line"
+            className="field min-w-0"
           >
-            <option value="">{cases.length || load.status !== "done" ? "All cases" : "No case info"}</option>
-            {cases.map((l) => (
-              <option key={l} value={l}>
-                Case {l}
+            {LINES.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
               </option>
             ))}
           </select>
-        ) : (
+
           <select
-            value={activeSeries}
+            value={activeYear ?? ""}
             onChange={(e) => {
-              setSeries(e.target.value);
+              setYear(Number(e.target.value));
+              setSeries("");
               reset();
             }}
-            disabled={seriesList.length === 0}
-            aria-label="Series"
+            disabled={!years.length}
+            aria-label="Year"
             className="field min-w-0 disabled:opacity-50"
           >
-            <option value="">All series</option>
-            {seriesList.map((s) => (
-              <option key={s} value={s}>
-                {s}
+            {!years.length && <option value="">{yearsLoad.status === "loading" ? "Year…" : "No years"}</option>}
+            {years.length > 1 && <option value={ALL}>All years</option>}
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
               </option>
             ))}
           </select>
-        )}
 
-        <label className="relative min-w-0">
-          <span className="sr-only">Search this list</span>
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              reset();
-            }}
-            placeholder="Name, colour, toy #"
-            enterKeyHint="search"
-            autoComplete="off"
-            className="field pl-10 pr-12"
-          />
-          <button
-            type="button"
-            onClick={() =>
-              guest
-                ? askToSignUp({ title: "Sign up to scan cards", text: "Snap the card and we'll find the exact car for you." })
-                : fileRef.current?.click()
-            }
-            disabled={lookup.status === "photo" || lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching"}
-            title="Scan a card: the front, or the toy number on the back"
-            className="icon-btn absolute right-1 top-1/2 -translate-y-1/2 hover:text-accent disabled:opacity-50"
-          >
-            <CameraIcon width={18} height={18} />
-            <span className="sr-only">Scan a card from a photo</span>
-          </button>
-          {/* capture: phones open the back camera straight away; computers pick a photo */}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => void scan(e.target.files?.[0])}
-          />
-        </label>
+          {mainline ? (
+            <select
+              value={activeCase}
+              onChange={(e) => {
+                setCaseLetter(e.target.value);
+                reset();
+              }}
+              disabled={cases.length === 0}
+              aria-label="Case"
+              className="field min-w-0 disabled:opacity-50"
+            >
+              <option value="">{cases.length || load.status !== "done" ? "All cases" : "No case info"}</option>
+              {cases.map((l) => (
+                <option key={l} value={l}>
+                  Case {l}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select
+              value={activeSeries}
+              onChange={(e) => {
+                setSeries(e.target.value);
+                reset();
+              }}
+              disabled={seriesList.length === 0}
+              aria-label="Series"
+              className="field min-w-0 disabled:opacity-50"
+            >
+              <option value="">All series</option>
+              {seriesList.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 gap-2">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Search this list</span>
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                reset();
+              }}
+              placeholder="Name, colour, toy #"
+              enterKeyHint="search"
+              autoComplete="off"
+              className="field pl-10 pr-12"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                guest
+                  ? askToSignUp({ title: "Sign up to scan cards", text: "Snap the card and we'll find the exact car for you." })
+                  : fileRef.current?.click()
+              }
+              disabled={lookup.status === "photo" || lookup.status === "reading" || lookup.status === "looking" || lookup.status === "matching"}
+              title="Scan a card: the front, or the toy number on the back"
+              className="icon-btn absolute right-1 top-1/2 -translate-y-1/2 hover:text-accent disabled:opacity-50"
+            >
+              <CameraIcon width={18} height={18} />
+              <span className="sr-only">Scan a card from a photo</span>
+            </button>
+            {/* capture: phones open the back camera straight away; computers pick a photo */}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => void scan(e.target.files?.[0])}
+            />
+          </label>
+          {addedHere > 0 && (
+            <Link href="/collection" className="btn btn-primary fade-in shrink-0 px-3" title="See your wall">
+              <Roll value={addedHere} /> added
+            </Link>
+          )}
+        </div>
       </div>
 
       <ToyLookup
@@ -624,7 +602,7 @@ export function CatalogPicker({
 
         {load.status === "done" && (
           <>
-            <p className="mb-2 text-xs text-subtle">
+            <p className="mb-3 text-sm text-muted">
               {load.data.length === 0
                 ? `The wiki has no ${line.name} list for ${yearLabel} yet.`
                 : `${matches.length} of ${load.data.length} ${line.name} cars from ${yearLabel}${filterLabel ? `, ${filterLabel}` : ""} · ${
@@ -668,9 +646,9 @@ export function CatalogPicker({
                 No match{filterLabel && ` in ${filterLabel}`}. Try fewer words{filterLabel ? " or clear the filter" : " or another year"}.
               </p>
             )}
-            <ul className="max-h-[26rem] space-y-1 overflow-y-auto overscroll-contain rounded-xl">
+            <ul key={`${line.id}-${activeYear}`} className={`${GRID} fade-in`}>
               {matches.slice(0, shown).map((c, i) => (
-                <CatalogRow
+                <CatalogCard
                   key={`${c.toyNumber}-${c.name}-${i}`}
                   c={c}
                   meta={(mainline
@@ -689,7 +667,7 @@ export function CatalogPicker({
               ))}
             </ul>
             {matches.length > shown && (
-              <button type="button" onClick={() => setShown((s) => s + PAGE)} className="btn btn-ghost mt-2 w-full">
+              <button type="button" onClick={() => setShown((s) => s + PAGE)} className="btn btn-ghost mt-6 w-full">
                 Show more ({matches.length - shown} left)
               </button>
             )}
@@ -697,7 +675,16 @@ export function CatalogPicker({
         )}
       </div>
 
-      <p className="mt-3 text-xs text-subtle">
+      {load.status !== "loading" && (
+        <p className="mt-6 text-center text-sm text-muted">
+          Can&apos;t find it?{" "}
+          <button type="button" onClick={() => onPick(null)} className="font-medium text-accent underline underline-offset-2">
+            Add it by hand
+          </button>
+        </p>
+      )}
+
+      <p className="mt-6 text-xs text-subtle">
         Data and photos from the{" "}
         <a href="https://hotwheels.fandom.com" target="_blank" rel="noreferrer" className="underline">
           Hot Wheels Wiki
@@ -764,9 +751,9 @@ function ToyLookup({
       </div>
 
       {lookup.status === "found" && (
-        <ul className="mt-2 space-y-1">
+        <ul className={`mt-2 ${GRID}`}>
           {lookup.cars.map((c, i) => (
-            <CatalogRow
+            <CatalogCard
               key={`${c.toyNumber}-${c.name}-${i}`}
               c={c}
               meta={[c.line ?? "Mainline", c.year, c.series, c.seriesNumber, c.toyNumber].filter(Boolean).join(" · ")}

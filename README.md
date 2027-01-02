@@ -16,7 +16,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 
 **Collection**
 - 🔍 **Catalog lookup**: pick a line (Mainline, Car Culture, Boulevard, Pop Culture, Team Transport, Fast & Furious, RLC…), a year and a case or series. Photos, toy numbers and details fill in for you.
-- ⚡ **Quick add**: one tap on **+** adds a car to your collection. Adding the same car again counts one more.
+- ⚡ **Quick add**: the catalog is a wall of cards. Tap **Add** on as many as you like without leaving the page; adding the same car again counts one more.
 - 🏆 **TH / STH first**: Treasure Hunts and Super Treasure Hunts sit at the top of each mainline year, with case letters (A, B, C…).
 - 📸 **Photos**: from the wiki, from your camera, or found on the wiki by name.
 - 📦 **Inventory**: quantity, condition (carded, loose, damaged card), purchase price and notes.

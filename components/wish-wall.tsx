@@ -12,6 +12,7 @@ import { askToSignUp, useGuest } from "./guest";
 import { CheckIcon, PlusIcon } from "./icons";
 import { PegStrip } from "./peg-card";
 import { HoldButton } from "./peg-wall";
+import { Roll } from "./roll";
 import { Road } from "./set-track";
 import { Sheet, useCloseSheet } from "./sheet";
 import { toast } from "./toaster";
@@ -28,6 +29,7 @@ function garageHref(w: WishlistItem) {
   const p = new URLSearchParams({ name: w.name, type: w.type });
   if (w.series) p.set("series", w.series);
   if (w.year) p.set("year", String(w.year));
+  if (w.photo_url) p.set("photo", w.photo_url);
   return `/cars/new?${p}`;
 }
 
@@ -69,7 +71,7 @@ export function WishWall({ items, matches }: { items: WishlistItem[]; matches: W
       {shown.length > 0 && (
         <>
           <p className="text-right font-display text-3xl font-bold leading-none tabular-nums">
-            {found} of {shown.length} found
+            <Roll value={found} /> of <Roll value={shown.length} /> found
           </p>
           <Road share={found / shown.length} />
         </>
@@ -127,7 +129,7 @@ function WishCard({
           <CarImage src={w.photo_url || null} alt="" className="wish-photo aspect-[4/3] w-full" />
           <div className="flex flex-1 flex-col p-3 sm:p-4">
             {/* The whole card opens; Found it sits on top of that */}
-            <button type="button" className="wish-open" aria-haspopup="dialog" onClick={(e) => onOpen(e.currentTarget.closest(".peg-hang")!.getBoundingClientRect())}>
+            <button type="button" className="card-open" aria-haspopup="dialog" onClick={(e) => onOpen(e.currentTarget.closest(".peg-hang")!.getBoundingClientRect())}>
               <CarName name={w.name} wrap className="font-semibold leading-snug" />
             </button>
             <p className="mt-0.5 truncate text-sm text-muted">{subtitle(w)}</p>
@@ -146,7 +148,7 @@ function WishCard({
             <div className="relative mt-auto pt-3">
               {w.found ? (
                 <span className="flex h-10 items-center gap-1.5 font-medium text-ok">
-                  <CheckIcon width={18} height={18} strokeWidth={2.4} /> Found
+                  <CheckIcon width={18} height={18} strokeWidth={2.4} className={dropped ? "check-in" : ""} /> Found
                 </span>
               ) : (
                 <button type="button" className="btn btn-ghost h-10 w-full px-2" onClick={onFound}>
