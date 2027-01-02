@@ -484,7 +484,8 @@ a.peg-hang:focus-visible {
 }
 .lane::-webkit-scrollbar { display: none; }
 .lane:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-.lane > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }
+/* clip: the white edge of a photo hangs below the track, and would let the lane scroll up and down */
+.lane > li { flex: 0 0 100%; min-width: 0; overflow: clip; scroll-snap-align: center; }
 .lane-car {
   display: flex;
   height: 100%;
