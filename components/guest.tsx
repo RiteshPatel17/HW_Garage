@@ -62,7 +62,6 @@ export function GuestGate({ guest, children }: { guest: boolean; children: React
     const form = e.target as HTMLFormElement;
     const fields = Object.fromEntries([...new FormData(form)].filter(([k, v]) => typeof v === "string" && !k.startsWith("$"))) as Fields;
     if (form.dataset.adds === "car") askToAdd(fields, "form");
-    else if (form.dataset.adds === "wish") askToWish(fields);
     else askToSignUp({ title: form.dataset.ask ?? "Sign up to save changes" });
   }
 

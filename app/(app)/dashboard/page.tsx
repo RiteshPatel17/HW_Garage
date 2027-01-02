@@ -73,7 +73,7 @@ async function Start({ hasCar }: { hasCar: boolean }) {
     <GetStarted
       steps={[
         { title: "Add your first car", text: "From the catalog, or a photo of the card", href: "/cars/new", done: hasCar },
-        { title: "Make a wish", text: "A car you're hunting for", href: "/wishlist", done: wishes.length > 0 },
+        { title: "Make a wish", text: "Tap the heart on a car you're hunting for", href: "/cars/new", done: wishes.length > 0 },
         { title: "Add a friend", text: "To trade cars and chat", href: "/friends", done: !!friends?.some((f) => f.relation !== "incoming") },
         { title: "Say hi in the community", text: "Ask something or show off a find", href: "/community", done: !!posts?.length },
       ]}

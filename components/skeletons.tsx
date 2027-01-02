@@ -118,11 +118,7 @@ export function CollectionSkeleton() {
 export function WishlistSkeleton() {
   return (
     <>
-      <HeaderSkeleton />
-      <div className="card mb-6 flex gap-2 p-3 sm:p-4" aria-hidden="true">
-        <Bar className="h-11 flex-1 rounded-xl" />
-        <Bar className="h-11 w-24 rounded-xl" />
-      </div>
+      <HeaderSkeleton action />
       <CarGridSkeleton count={4} />
     </>
   );

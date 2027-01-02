@@ -118,7 +118,7 @@ export function PageHeader({
   );
 }
 
-// <option>s for every car type; used by the car form, the wishlist form and the filter bar
+// <option>s for every car type; used by the car form and the filter bar
 export function TypeOptions() {
   return CAR_TYPES.map((t) => (
     <option key={t} value={t}>

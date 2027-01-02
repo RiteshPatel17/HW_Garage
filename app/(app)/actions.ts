@@ -272,23 +272,6 @@ export async function quickAddCar(input: Record<string, unknown>): Promise<Quick
 
 // ---------- Wishlist ----------
 
-export async function addWish(_prev: FormState, f: FormData): Promise<FormState> {
-  const values = formValues(f);
-  const name = text(f, "name");
-  if (!name) return { error: "Please enter a name.", field: "name", values };
-  const { supabase } = await requireUser();
-  const { error } = await supabase.from("wishlist").insert({
-    name,
-    series: text(f, "series"),
-    year: num(f, "year", 1968, 2100),
-    type: oneOf(CAR_TYPES, text(f, "type"), "mainline"),
-    priority: oneOf(PRIORITIES, text(f, "priority"), "medium"),
-  });
-  if (failed("addWish", error)) return { error: GENERIC_ERROR, values };
-  revalidatePath("/wishlist");
-  return { ok: true };
-}
-
 export type QuickWishResult = { ok: true; id: string } | { ok: false; error: string };
 
 // The heart in the car search: put a catalog car on the wishlist (once)

@@ -21,7 +21,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 - 📸 **Photos**: from the wiki, from your camera, or found on the wiki by name.
 - 📦 **Inventory**: quantity, condition (carded, loose, damaged card), purchase price and notes.
 - 💰 **Selling**: mark cars for sale or sold, with asking and sold prices.
-- ❤️ **Wishlist**: every car you're hunting is an empty peg with a ghost of its photo. Tap Found it and the card fills in. Shows which friends have it, with priorities.
+- ❤️ **Wishlist**: every car you're hunting is an empty peg with a ghost of its photo. Tap the heart on a car in Add car to hunt for it, and Found it to fill its card in. Shows which friends have it, with priorities.
 - 📈 **eBay price log**: open a car's sold or listed prices on eBay and log what you saw, by date. Live listings show in the app with optional eBay keys.
 - 🤝 **Friends**: add collectors by username and see what they share: cars for trade or sale, and their wishlist.
 - 🔁 **Trades**: offer your cars for a friend's. They accept, decline or counter; once you've met up and both tapped Done, the cars change garages. Wishlist matches show who has what you want.
