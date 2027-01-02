@@ -14,6 +14,7 @@ export type NavUser = {
   username: string | null;
   avatar: string | null; // car avatar, "coupe.orange"
   usernameChangedAt: string | null;
+  isNew: boolean; // signed up in the last two weeks
   needsUsername: boolean; // signed in but hasn't picked a username yet
 };
 

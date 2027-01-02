@@ -1,15 +1,11 @@
+import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { DriftCar } from "@/components/drift-car";
+import { Showcase } from "@/components/showcase";
 import { SignInButton } from "@/components/sign-in-button";
 import { ThemeToggle } from "@/components/theme";
 import { Logo } from "@/components/ui";
 import { SiteFooter } from "@/components/legal";
-
-const features = [
-  { title: "Add in seconds", text: "Find the car in the catalog and add it with one tap." },
-  { title: "Track inventory", text: "Quantity, condition, price and notes for every car." },
-  { title: "Ready to sell", text: "Mark cars for sale and keep track of what sold." },
-];
 
 // Speed streaks behind the hero: [top %, delay s, speed s]
 const STREAKS = [
@@ -53,7 +49,7 @@ export default function Home() {
           </span>
         </h1>
         <p className="anim-rise mt-5 max-w-md text-base text-muted sm:text-lg" style={delay(620)}>
-          Track your collection, manage inventory and keep notes on every car.
+          Track your collection, hunt down the cars you need, trade with friends and chat with other collectors.
         </p>
 
         {/* useSearchParams needs a Suspense boundary; the fallback keeps the button's space */}
@@ -63,14 +59,10 @@ export default function Home() {
           </Suspense>
         </div>
 
-        <ul className="mt-16 grid w-full max-w-3xl gap-3 text-left sm:grid-cols-3">
-          {features.map((f, i) => (
-            <li key={f.title} className="card card-hover anim-rise p-5" style={delay(900 + i * 90)}>
-              <p className="font-medium">{f.title}</p>
-              <p className="mt-1 text-sm text-muted">{f.text}</p>
-            </li>
-          ))}
-        </ul>
+        <Showcase />
+        <Link href="/dashboard" className="btn btn-ghost mt-10 h-12 px-6 text-base">
+          Look around the sample garage
+        </Link>
       </main>
       <SiteFooter />
     </div>

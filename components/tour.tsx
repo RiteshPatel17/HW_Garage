@@ -4,18 +4,22 @@
 // Parts are marked with data-tour="…". A part that isn't there (an empty garage) just gets the text.
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { guestCanOpen } from "@/lib/guest-pages";
 import { askToSignUp, useGuest } from "./guest";
 import { calm } from "./sheet";
 
 type Stop = { path?: string; part?: string; title: string; text: string };
 
 const STOPS: Stop[] = [
-  { title: "Welcome to HW Garage", text: "Want a quick look at what you can do here? It's five short stops." },
+  { title: "Welcome to HW Garage", text: "Want a quick look at what you can do here? It's eight short stops." },
   { path: "/dashboard", part: "track", title: "Your newest cars", text: "The latest cars you add roll out here. Swipe to see more, or tap one to open it." },
   { path: "/dashboard", part: "set", title: "Finish the set", text: "See how close you are to a full set. Tap an empty peg to hunt for that car." },
   { path: "/collection", part: "wall", title: "Your wall", text: "Every car you own hangs here. Tap a card to change how many you have." },
   { path: "/cars/new", part: "catalog", title: "Add a car", text: "Find it by name, or snap a photo of the card. The plus button adds it in one tap." },
+  { path: "/wishlist", part: "wishlist", title: "Hunt for a car", text: "List the cars you still need, and tick them off when you find them." },
+  { path: "/friends", part: "friends", title: "Bring your friends", text: "Add collectors you know by username to chat and see what they'll trade." },
   { path: "/trades", part: "trades", title: "Trade with friends", text: "Offer one of your cars for one of theirs, then meet up and swap." },
+  { path: "/community", part: "community", title: "Meet the community", text: "One room for every collector who's signed in. Show off a find or ask a question." },
   { title: "That's the garage", text: "You can take this tour again any time from the menu." },
 ];
 
@@ -50,7 +54,9 @@ export function Tour() {
 }
 
 const MARGIN = 8;
-const WAIT = 6000; // how long a page may take to show its part before the text appears without it
+// How long to look for a part before the text appears without it: while the page is loading, and once it's there
+const WAIT = 6000;
+const WAIT_LOADED = 700;
 
 function TourDialog({ stop, setStop }: { stop: number; setStop: (n: number | null) => void }) {
   const guest = useGuest();
@@ -60,7 +66,8 @@ function TourDialog({ stop, setStop }: { stop: number; setStop: (n: number | nul
   const card = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ stop: number; rect: DOMRect | null } | null>(null);
   const [cardHeight, setCardHeight] = useState(230);
-  const s = STOPS[stop];
+  const s: Stop = { ...STOPS[stop] };
+  if (guest && s.path && !guestCanOpen(s.path)) s.path = s.part = undefined; // visitors just get the text
   const last = stop === STOPS.length - 1;
   const ready = !s.part || box?.stop === stop;
   const rect = ready && s.part ? box!.rect : null;
@@ -100,7 +107,7 @@ function TourDialog({ stop, setStop }: { stop: number; setStop: (n: number | nul
           const same = old && Math.abs(old.top - r.top) + Math.abs(old.left - r.left) + Math.abs(old.width - r.width) + Math.abs(old.height - r.height) < 1;
           return same ? b : { stop, rect: r };
         });
-      } else if (performance.now() - began > WAIT) {
+      } else if (performance.now() - began > (document.querySelector("#main .animate-pulse") ? WAIT : WAIT_LOADED)) {
         return setBox({ stop, rect: null });
       }
       frame = requestAnimationFrame(look);

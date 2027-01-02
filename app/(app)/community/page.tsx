@@ -6,7 +6,11 @@ export const metadata: Metadata = { title: "Community" };
 
 export default async function CommunityRoom() {
   const page = await getCommunity();
-  if (typeof page !== "string") return <Community start={page} />;
+  if (typeof page !== "string") return (
+      <div data-tour="community">
+        <Community start={page} />
+      </div>
+    );
   return (
     <p className="card mx-auto max-w-2xl p-4 text-sm text-muted sm:p-6">
       {page === "setup" ? (

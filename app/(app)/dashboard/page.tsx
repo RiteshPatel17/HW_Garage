@@ -1,5 +1,7 @@
 import { Suspense } from "react";
-import { getCars, getWishIds } from "@/lib/data";
+import { ask } from "@/lib/ask";
+import { getCars, getWishIds, getWishlist } from "@/lib/data";
+import { getFriends } from "@/lib/friends";
 import { DEMO_SET } from "@/lib/demo";
 import { isGuest } from "@/lib/guest";
 import { findSets } from "@/lib/sets";
@@ -7,6 +9,7 @@ import { getNavUser } from "@/lib/user";
 import { formatMoney, type Car, type Currency } from "@/lib/cars";
 import { getCurrency } from "@/lib/currency";
 import { EmptyState, PageHeader } from "@/components/ui";
+import { GetStarted } from "@/components/get-started";
 import { NewestTrack } from "@/components/newest-track";
 import { SetTrack } from "@/components/set-track";
 import { OfferTour } from "@/components/tour";
@@ -26,6 +29,12 @@ async function DashboardContent() {
   const owned = cars.filter((c) => c.status !== "sold");
   const firstName = user?.name.split(" ")[0] ?? "";
 
+  const start = user?.isNew && (
+    <Suspense>
+      <Start hasCar={cars.length > 0} />
+    </Suspense>
+  );
+
   return (
     <>
       <PageHeader
@@ -35,15 +44,19 @@ async function DashboardContent() {
       {(guest || cars.length === 0) && <OfferTour />}
 
       {cars.length === 0 ? (
-        <EmptyState
-          title="Your garage is empty"
-          text="Add your first car to start tracking your collection."
-          href="/cars/new"
-          cta="Add your first car"
-        />
+        <>
+          <EmptyState
+            title="Your garage is empty"
+            text="Add your first car to start tracking your collection."
+            href="/cars/new"
+            cta="Add your first car"
+          />
+          {start}
+        </>
       ) : (
         <>
           <NewestTrack cars={(owned.length ? owned : cars).slice(0, 6)} />
+          {start}
           <Stats cars={cars} currency={currency} />
           <Suspense fallback={<SetSkeleton />}>
             <Finish cars={cars} guest={guest} />
@@ -51,6 +64,20 @@ async function DashboardContent() {
         </>
       )}
     </>
+  );
+}
+
+async function Start({ hasCar }: { hasCar: boolean }) {
+  const [wishes, friends, posts] = await Promise.all([getWishlist(), getFriends(), ask<unknown[]>("my_community")]);
+  return (
+    <GetStarted
+      steps={[
+        { title: "Add your first car", text: "From the catalog, or a photo of the card", href: "/cars/new", done: hasCar },
+        { title: "Make a wish", text: "A car you're hunting for", href: "/wishlist", done: wishes.length > 0 },
+        { title: "Add a friend", text: "To trade cars and chat", href: "/friends", done: !!friends?.some((f) => f.relation !== "incoming") },
+        { title: "Say hi in the community", text: "Ask something or show off a find", href: "/community", done: !!posts?.length },
+      ]}
+    />
   );
 }
 

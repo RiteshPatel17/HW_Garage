@@ -6,8 +6,8 @@ import { ChevronIcon, EyeIcon, EyeOffIcon } from "./icons";
 
 export type Stat = { label: string; value: string; hint: string; href?: string; money?: boolean };
 
-// Two remembered choices (this browser only): stats open/closed, money shown/hidden
-const KEYS = { closed: "hw-stats-closed", hideMoney: "hw-hide-money" } as const;
+// Remembered choices (this browser only): stats open/closed, money shown/hidden, Get started closed
+const KEYS = { closed: "hw-stats-closed", hideMoney: "hw-hide-money", startClosed: "hw-start-closed" } as const;
 type Key = keyof typeof KEYS;
 const listeners = new Set<() => void>();
 const read = (k: Key) => {
@@ -37,6 +37,7 @@ const usePref = (k: Key) => useSyncExternalStore(subscribe, () => read(k), () =>
 
 // Hidden prices stay hidden on the quick card too
 export const useHideMoney = () => [usePref("hideMoney"), (on: boolean) => write("hideMoney", on)] as const;
+export const useStartClosed = () => [usePref("startClosed"), (on: boolean) => write("startClosed", on)] as const;
 
 // Dashboard stats: a header that folds the cards away, and an eye that hides the money figures
 export function StatsPanel({ stats }: { stats: Stat[] }) {

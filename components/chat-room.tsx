@@ -223,7 +223,7 @@ export function ChatRoom<P extends ChatPage>({
   );
 }
 
-function Bubble({ mine, body, car }: Pick<ChatMessage, "mine" | "body" | "car">) {
+export function Bubble({ mine, body, car }: Pick<ChatMessage, "mine" | "body" | "car">) {
   return (
     <div className={`w-fit max-w-full overflow-hidden rounded-2xl ${mine ? "rounded-br-md bg-accent-soft" : "rounded-bl-md bg-raised"}`}>
       {car && (

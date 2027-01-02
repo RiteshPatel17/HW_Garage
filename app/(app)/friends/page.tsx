@@ -18,7 +18,7 @@ export default async function FriendsPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Friends" subtitle="Add collectors by their username, then chat, or open their garage to see what they're trading and hunting for." />
       <div className="space-y-4">
-        <section className="card p-4 sm:p-6">
+        <section data-tour="friends" className="card p-4 sm:p-6">
           <h2 className="font-semibold">Add a friend</h2>
           <p className="mb-4 mt-1 text-sm text-muted">Ask them for their username, or share yours.</p>
           <AddFriend />

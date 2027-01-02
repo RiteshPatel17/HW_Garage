@@ -2,7 +2,7 @@
 export const SITE_NAME = "Hot Wheels Garage";
 // Where people can reach the maintainer (no personal email published)
 export const CONTACT_URL = "https://github.com/RiteshPatel17/HW_Garage/issues";
-export const LEGAL_UPDATED = "December 30, 2026";
+export const LEGAL_UPDATED = "January 1, 2027";
 // Sign-up is for people this age and older
 export const MIN_AGE = 13;
 // Typed to confirm deleting an account

@@ -37,6 +37,7 @@ export const getNavUser = cache(async (): Promise<NavUser | null> => {
     username: profile?.username ?? null,
     avatar: profile?.avatar ?? null,
     usernameChangedAt: profile?.username_changed_at ?? null,
+    isNew: Date.now() - Date.parse(data.user.created_at) < 14 * 86_400_000,
     needsUsername: ready && !profile?.username,
   };
 });

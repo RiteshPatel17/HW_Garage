@@ -13,7 +13,9 @@ export default function WishlistPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Wishlist" subtitle="Cars you're still hunting for" />
-      <WishForm />
+      <div data-tour="wishlist">
+        <WishForm />
+      </div>
       <Suspense fallback={<WishlistRowsSkeleton />}>
         <List />
       </Suspense>

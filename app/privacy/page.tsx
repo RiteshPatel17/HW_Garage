@@ -137,7 +137,7 @@ export default function PrivacyPage() {
           <strong className="text-fg">Theme</strong> (your browser&apos;s local storage): remembers dark or light mode.
         </li>
         <li>
-          <strong className="text-fg">Tour</strong> (local storage): remembers that you&apos;ve seen the quick tour.
+          <strong className="text-fg">Small choices</strong> (local storage): remembers that you&apos;ve seen the quick tour, and what you folded or hid on the dashboard.
         </li>
         <li>
           <strong className="text-fg">The car you were adding</strong> (session storage): if you tap Add before signing up, we

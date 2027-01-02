@@ -35,6 +35,7 @@ Find any car from the Hot Wheels Wiki catalog, add it with one tap, and keep qua
 - 🏷️ **Default prices per series**, filled in when you add a car (e.g. Mainline $2, Car Culture $8).
 
 **Also**
+- 👋 **For newcomers**: a landing page that shows every feature, a guided tour of the real pages, and a Get started checklist for the first two weeks.
 - 📰 **News**: the latest Hot Wheels news from collector sites.
 - 🌗 **Dark / light mode** with an animated switch, skeleton loading screens, and a sliding background pattern.
 - 📱 **Works on phone and desktop**, and respects "reduce motion".
