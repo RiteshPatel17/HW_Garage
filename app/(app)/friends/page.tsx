@@ -5,13 +5,15 @@ import { PageHeader } from "@/components/ui";
 import { Bar } from "@/components/skeletons";
 import { AddFriend, FriendRow, ShareUsername } from "@/components/friends";
 import { BlockedRow } from "@/components/person-menu";
+import { ChevronIcon } from "@/components/icons";
 import { getBlocked, getFriends, type Friend } from "@/lib/friends";
 import { getUnread } from "@/lib/chat";
+import { isGuest } from "@/lib/guest";
 import { getNavUser } from "@/lib/user";
 
 export const metadata: Metadata = { title: "Friends" };
 
-export default function FriendsPage() {
+export default async function FriendsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Friends" subtitle="Add collectors by their username, then chat, or open their garage to see what they're trading and hunting for." />
@@ -24,6 +26,15 @@ export default function FriendsPage() {
             <MyUsername />
           </Suspense>
         </section>
+        {!(await isGuest()) && (
+          <Link href="/community" className="card group flex items-center gap-3 p-4 sm:p-6">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold group-hover:text-accent">Community</span>
+              <span className="block text-sm text-muted">Chat with every collector on HW Garage</span>
+            </span>
+            <ChevronIcon className="shrink-0 text-subtle" />
+          </Link>
+        )}
         <Suspense fallback={<Bar className="h-40 w-full rounded-2xl" />}>
           <Lists />
         </Suspense>

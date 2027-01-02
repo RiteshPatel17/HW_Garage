@@ -26,8 +26,8 @@ export default function PrivacyPage() {
         <li>
           <strong className="text-fg">Your username and avatar</strong>: the @username and car avatar you pick. These are
           how other collectors will find and recognise you, so treat them as public. Your email is never shown to anyone else.
-          Friends you&apos;ve accepted also see your name from Google, and your Google photo if you don&apos;t pick a car avatar. Nobody else does. People can only find you by typing your exact username: there&apos;s
-          no list or search of users.
+          Friends you&apos;ve accepted also see your name from Google, and your Google photo if you don&apos;t pick a car avatar. Nobody else does. People can find you by typing your exact username, or
+          when you post in the community. There&apos;s no list or search of users.
         </li>
         <li>
           <strong className="text-fg">Basic technical logs</strong> kept by our hosting provider (such as IP address and the
@@ -78,6 +78,19 @@ export default function PrivacyPage() {
         messages removes everything you ever sent. If you stop being friends, or one of you blocks the other, the chat closes
         for both but isn&apos;t deleted: it&apos;s back if you become friends again. If either of you deletes their account, the whole
         chat is deleted. We remember which messages you&apos;ve read to show you a count, and never tell the sender.
+      </p>
+
+      <H2>Community</H2>
+      <p>
+        Everyone who&apos;s signed in can read what you post in the community, with your username and car avatar. They
+        don&apos;t see your name, email or Google photo, unless you become friends. Don&apos;t post anything private. Messages are checked automatically
+        in our own database for links, emails, phone numbers and slurs. They show for 90 days and are then deleted, or
+        sooner if you delete them. We remember that you agreed to the community rules, and if you were stopped from posting.
+      </p>
+      <p>
+        If you report a community message, we keep your report and a copy of the message, even if its writer deletes it.
+        When three people report a message it&apos;s hidden until we&apos;ve checked it. Once we&apos;ve dealt with a report, it&apos;s
+        deleted after 90 days.
       </p>
 
       <H2>Blocking and reporting</H2>
@@ -158,7 +171,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong className="text-fg">Delete your account</strong>: Profile → Delete account. This permanently removes your
-          account, cars, wishlist, settings, uploaded photos and chats.
+          account, cars, wishlist, settings, uploaded photos and messages.
         </li>
       </ul>
 

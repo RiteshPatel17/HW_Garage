@@ -7,14 +7,13 @@ import { askForCar, changeRequest, offerCar } from "@/app/(app)/trades/request-a
 import { subtitle } from "@/lib/cars";
 import { MAX_REQUEST_NOTE, MAX_REQUESTS, REQUEST_DAYS } from "@/lib/request-limits";
 import type { FriendRequest, MyRequest, OfferedCar, RequestOffer } from "@/lib/requests";
+import type { Result } from "@/lib/call";
 import { askToSignUp, useGuest } from "./guest";
 import { CarPicker, carDetails } from "./car-picker";
 import { PersonMenu } from "./person-menu";
 import { Sheet } from "./sheet";
 import { toast } from "./toaster";
 import { Avatar, CarImage, CarName } from "./ui";
-
-type Result = { ok: boolean; error?: string };
 
 // Runs a server action, shows what went wrong, and sends visitors to sign up
 function useAct() {

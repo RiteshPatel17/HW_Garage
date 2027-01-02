@@ -1,4 +1,5 @@
 // Trade offers between friends, as the database functions return them (migrations/009_trades.sql)
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isGuest } from "@/lib/guest";
 import { DEMO_TRADES } from "@/lib/demo";
@@ -81,9 +82,9 @@ export async function getTradeMatches(): Promise<TradeMatch[]> {
 }
 
 // Offers and news waiting for you, for the menu badge (0 if anything goes wrong)
-export async function getTradeBadge(): Promise<number> {
+export const getTradeBadge = cache(async (): Promise<number> => {
   if (await isGuest()) return 0;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("trade_badge");
   return error ? 0 : Number(data) || 0;
-}
+});

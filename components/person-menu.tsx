@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { blockUser, removeFriendship, reportUser, unblockUser } from "@/app/(app)/friends/actions";
+import type { Result } from "@/lib/call";
+import { reportPost, reviewPost } from "@/app/(app)/community/actions";
+import { blockUser, removeFriendship, reportUser, sendFriendRequest, unblockUser } from "@/app/(app)/friends/actions";
 import type { BlockedUser } from "@/lib/friends";
 import { MAX_REPORT_DETAILS, REPORT_REASONS, type ReportReason } from "@/lib/safety";
 import { useGuest } from "./guest";
@@ -11,19 +13,21 @@ import { toast } from "./toaster";
 import { Avatar } from "./ui";
 
 type Step = "menu" | "remove" | "block" | "report";
-type Result = { ok: boolean; error?: string };
 
 // The "…" button next to someone: remove, block or report them.
+// message: next to a community message, which is what gets reported. onGone then also runs for a report or removal.
 // friendshipId: only for friends. leave: we're on their page, which is gone once they're blocked or removed.
 export function PersonMenu({
   username,
   friendshipId,
   leave = false,
+  message,
   onGone,
 }: {
   username: string;
   friendshipId?: string;
   leave?: boolean;
+  message?: { id: string; admin: boolean };
   onGone?: () => void;
 }) {
   const [step, setStep] = useState<Step | null>(null);
@@ -80,8 +84,22 @@ export function PersonMenu({
             {step === "menu" && (
               <ul className="mt-4 divide-y divide-line">
                 {friendshipId && <Option title="Remove friend" text="They aren't told. You can add each other again." onClick={() => go("remove")} />}
+                {message && (
+                  <Option
+                    title="Add friend"
+                    text="Only people you know: friends see your name from Google."
+                    onClick={() => run(() => sendFriendRequest(username).then((r) => ({ ok: r.ok, error: r.message })), `Request sent to @${username}`, false)}
+                  />
+                )}
                 <Option title="Block" text="They can't find you, message you or offer you trades." onClick={() => go("block")} />
-                <Option title="Report" text="Tell the person who runs HW Garage about a problem." onClick={() => go("report")} />
+                <Option
+                  title={message ? "Report message" : "Report"}
+                  text="Tell the person who runs HW Garage about a problem."
+                  onClick={() => go("report")}
+                />
+                {message?.admin && (
+                  <Option title="Remove message" text="Admin: deletes it for everyone." onClick={() => run(() => reviewPost(message.id, false), "Message removed", true)} />
+                )}
               </ul>
             )}
 
@@ -129,14 +147,20 @@ export function PersonMenu({
                   e.preventDefault();
                   if (!reason) return setError("Pick what's wrong first.");
                   run(
-                    () => reportUser({ username, reason, details, block: alsoBlock, leave }),
+                    message
+                      ? () => reportPost(message.id, reason, alsoBlock ? username : undefined)
+                      : () => reportUser({ username, reason, details, block: alsoBlock, leave }),
                     alsoBlock ? `Reported and blocked @${username}` : `Reported @${username}. Thank you.`,
-                    alsoBlock,
+                    alsoBlock || !!message,
                   );
                 }}
               >
                 <p className="mt-2 text-sm text-muted">
-                  They won&apos;t know it was you. The last messages they sent you, in chat and with trade offers, and the cars they&apos;re asking for are included. If you&apos;re in danger, call your local emergency number.
+                  They won&apos;t know it was you.{" "}
+                  {message
+                    ? "You won't see this message any more."
+                    : "The last messages they sent you, in chat and with trade offers, and the cars they're asking for are included."}{" "}
+                  If you&apos;re in danger, call your local emergency number.
                 </p>
                 <fieldset className="mt-4">
                   <legend className="text-sm font-medium">What&apos;s wrong?</legend>
@@ -149,15 +173,17 @@ export function PersonMenu({
                     ))}
                   </div>
                 </fieldset>
-                <label className="mt-3 block text-sm font-medium">
-                  What happened? <span className="font-normal text-subtle">(optional)</span>
-                  <textarea
-                    className="field mt-1.5 h-24 py-2.5 font-normal"
-                    value={details}
-                    onChange={(e) => setDetails(e.target.value)}
-                    maxLength={MAX_REPORT_DETAILS}
-                  />
-                </label>
+                {!message && (
+                  <label className="mt-3 block text-sm font-medium">
+                    What happened? <span className="font-normal text-subtle">(optional)</span>
+                    <textarea
+                      className="field mt-1.5 h-24 py-2.5 font-normal"
+                      value={details}
+                      onChange={(e) => setDetails(e.target.value)}
+                      maxLength={MAX_REPORT_DETAILS}
+                    />
+                  </label>
+                )}
                 <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
                   <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} className="h-5 w-5 accent-accent" />
                   Block them too

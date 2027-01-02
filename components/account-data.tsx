@@ -34,7 +34,7 @@ export function AccountData() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="font-medium text-danger">Delete account</h3>
-            <p className="mt-1 text-sm text-muted">Permanently removes your account, cars, wishlist, settings, photos and chats.</p>
+            <p className="mt-1 text-sm text-muted">Permanently removes your account, cars, wishlist, settings, photos and messages.</p>
           </div>
           {!open && (
             <button type="button" onClick={() => setOpen(true)} className="btn btn-danger shrink-0">
@@ -88,7 +88,7 @@ export function AccountData() {
   );
 }
 
-// Every chat message you ever sent, also to people who aren't your friends any more
+// Every message you ever sent, in the community too, also to people who aren't your friends any more
 function DeleteMessages() {
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -98,7 +98,7 @@ function DeleteMessages() {
       <div>
         <h3 className="font-medium">Delete my messages</h3>
         <p className={`mt-1 text-sm ${note && !note.ok ? "text-danger" : "text-muted"}`} role="status">
-          {asking ? "Everything you sent goes, for your friends too. This can't be undone." : (note?.text ?? "Every chat message you've sent, to anyone.")}
+          {asking ? "Everything you sent goes, for your friends too. This can't be undone." : (note?.text ?? "Every message you've sent, to friends and in the community.")}
         </p>
       </div>
       {asking ? (

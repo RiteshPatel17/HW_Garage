@@ -3,13 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { call, INVALID, type Result } from "@/lib/call";
 import { isUuid } from "@/lib/cars";
 import { normalizeUsername } from "@/lib/username";
 
-const GENERIC = "Couldn't do that right now. Try again.";
 const NOT_SET_UP = "Trades aren't set up in the database yet. Run supabase/migrations/009_trades.sql in Supabase.";
 const UNAVAILABLE = "One of these cars isn't available any more, or is already promised in another trade.";
-type Result = { ok: boolean; error?: string };
 
 async function requireUser() {
   const supabase = await createClient();
@@ -18,7 +17,7 @@ async function requireUser() {
   return supabase;
 }
 
-const message = (code?: string) => (code === "PGRST202" ? NOT_SET_UP : GENERIC);
+const message = (code?: string) => (code === "PGRST202" ? NOT_SET_UP : INVALID.error);
 
 const OFFER_ERRORS: Record<string, string> = {
   not_friends: "You can only trade with friends.",
@@ -35,31 +34,26 @@ export async function proposeTrade(input: {
   message: string;
   counterTo: string | null;
 }): Promise<Result> {
-  const supabase = await requireUser();
   const ids = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === "string" && isUuid(id));
   if (!ids(input?.give) || !ids(input?.get) || !input.give.length || !input.get.length) return { ok: false, error: OFFER_ERRORS.invalid };
-  if (input.counterTo != null && !isUuid(String(input.counterTo))) return { ok: false, error: GENERIC };
-  const { data, error } = await supabase.rpc("propose_trade", {
+  if (input.counterTo != null && !isUuid(String(input.counterTo))) return INVALID;
+  const args = {
     name: normalizeUsername(String(input.username)),
     gives: input.give,
     wants: input.get,
     note: String(input.message ?? ""),
     counter_to: input.counterTo,
-  });
-  if (error) {
-    console.error("propose_trade:", error.message);
-    return { ok: false, error: message(error.code) };
-  }
-  if (data !== "sent") return { ok: false, error: OFFER_ERRORS[data] ?? GENERIC };
-  revalidatePath("/", "layout");
-  return { ok: true };
+  };
+  const r = await call("propose_trade", args, "009_trades.sql", OFFER_ERRORS);
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
 }
 
 const ANSWERS = ["accept", "decline", "cancel", "done"] as const;
 export type Answer = (typeof ANSWERS)[number];
 
 export async function answerTrade(id: string, answer: Answer): Promise<Result> {
-  if (!isUuid(id) || !ANSWERS.includes(answer)) return { ok: false, error: GENERIC };
+  if (!isUuid(id) || !ANSWERS.includes(answer)) return INVALID;
   const supabase = await requireUser();
   const { data, error } = await supabase.rpc("answer_trade", { trade: id, answer });
   if (error) {

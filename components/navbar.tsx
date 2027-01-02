@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { CloseIcon, FlagIcon, GridIcon, HeartIcon, HomeIcon, MenuIcon, PlusIcon, TradeIcon, UserIcon } from "./icons";
+import { CloseIcon, EyeIcon, FlagIcon, GridIcon, HeartIcon, HomeIcon, MenuIcon, PlusIcon, TradeIcon, UserIcon } from "./icons";
 import { CHAT_READ } from "@/lib/chat-types";
+import { guestCanOpen } from "@/lib/guest-pages";
 import { SignUpButton, useGuest } from "./guest";
 import { startTour } from "./tour";
 import { ThemeToggle } from "./theme";
@@ -20,6 +21,7 @@ const links = [
   { href: "/wishlist", label: "Wishlist" },
   { href: "/friends", label: "Friends" },
   { href: "/trades", label: "Trades" },
+  { href: "/community", label: "Community" },
   { href: "/news", label: "News" },
 ];
 
@@ -98,6 +100,9 @@ export function Navbar({ user, badges: fromServer = {} }: { user: NavUser | null
   const guest = useGuest();
   const friends = useFriendsBadge(fromServer["/friends"] ?? 0, guest);
   const badges: Record<string, number> = { ...fromServer, "/friends": friends };
+  const shown = guest ? links.filter((l) => guestCanOpen(l.href)) : links;
+  const admin = "/admin" in badges;
+  const notInTabs = friends + (badges["/admin"] ?? 0); // what phones only see behind the menu button
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [menuRef, menuButtonRef] = useDismiss(menuOpen, () => setMenuOpen(false));
@@ -114,17 +119,17 @@ export function Navbar({ user, badges: fromServer = {} }: { user: NavUser | null
   return (
     <header className="on-brand sticky top-0 z-40">
       <div ref={menuRef} className="mx-auto max-w-6xl px-4 sm:px-6">
-        <nav className="flex h-16 items-center gap-6" aria-label="Main">
+        <nav className="flex h-16 items-center gap-3 whitespace-nowrap xl:gap-6" aria-label="Main">
           <Logo href="/dashboard" />
 
           {/* Desktop links */}
           <ul className="hidden self-stretch lg:flex">
-            {links.map((l) => (
+            {shown.map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
                   aria-current={isActive(pathname, l.href) ? "page" : undefined}
-                  className={`flex h-full items-center px-3.5 font-semibold transition-colors ${
+                  className={`flex h-full items-center px-2 font-semibold transition-colors xl:px-3.5 ${
                     isActive(pathname, l.href) ? "bg-brand-fg text-white" : "hover:bg-raised"
                   }`}
                 >
@@ -169,6 +174,12 @@ export function Navbar({ user, badges: fromServer = {} }: { user: NavUser | null
                   <Link href="/profile" className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg">
                     <UserIcon width={18} height={18} /> Profile
                   </Link>
+                  {admin && (
+                    <Link href="/admin" className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-fg">
+                      <EyeIcon width={18} height={18} /> Admin
+                      <CountBadge count={badges["/admin"]} />
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -193,14 +204,14 @@ export function Navbar({ user, badges: fromServer = {} }: { user: NavUser | null
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              aria-label={menuOpen ? "Close menu" : friends > 0 ? `Open menu, ${friends} waiting in Friends` : "Open menu"}
+              aria-label={menuOpen ? "Close menu" : notInTabs > 0 ? `Open menu, ${notInTabs} waiting` : "Open menu"}
               className="icon-btn relative lg:hidden"
             >
               {menuOpen ? <CloseIcon /> : <MenuIcon />}
-              {/* Friends isn't one of the tabs on phones, so its count shows here */}
-              {!menuOpen && friends > 0 && (
+              {/* These aren't tabs on phones, so their count shows here */}
+              {!menuOpen && notInTabs > 0 && (
                 <span aria-hidden="true" className="absolute right-0.5 top-0.5 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-semibold leading-5 text-accent-fg">
-                  {friends > 9 ? "9+" : friends}
+                  {notInTabs > 9 ? "9+" : notInTabs}
                 </span>
               )}
             </button>
@@ -214,7 +225,7 @@ export function Navbar({ user, badges: fromServer = {} }: { user: NavUser | null
           className="off-brand anim-pop-in -mx-4 border-b border-line bg-bg px-4 pb-4 pt-2 shadow-xl [transform-origin:top] sm:-mx-6 sm:px-6 lg:hidden"
         >
           <ul className="flex flex-col">
-            {[...links, ...(guest ? [] : [{ href: "/profile", label: "Profile" }])].map((l) => (
+            {[...shown, ...(guest ? [] : [{ href: "/profile", label: "Profile" }]), ...(admin ? [{ href: "/admin", label: "Admin" }] : [])].map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
@@ -270,7 +281,7 @@ export function BottomTabs({ waiting }: { waiting: Promise<number> }) {
   const pathname = usePathname();
   const trades = use(waiting);
   // A car's page, new offers and chats have their own bar down there
-  if (pathname === "/trades/new" || /^\/friends\/[^/]+\/chat$/.test(pathname) || (pathname.startsWith("/cars/") && pathname !== "/cars/new")) return null;
+  if (pathname === "/trades/new" || pathname === "/community" || /^\/friends\/[^/]+\/chat$/.test(pathname) || (pathname.startsWith("/cars/") && pathname !== "/cars/new")) return null;
   return (
     <nav aria-label="Main pages" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid max-w-lg grid-cols-5">
