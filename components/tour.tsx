@@ -16,7 +16,7 @@ const STOPS: Stop[] = [
   { path: "/dashboard", part: "set", title: "Finish the set", text: "See how close you are to a full set. Tap an empty peg to hunt for that car." },
   { path: "/collection", part: "wall", title: "Your wall", text: "Every car you own hangs here. Tap a card to change how many you have." },
   { path: "/cars/new", part: "catalog", title: "Add a car", text: "Find it by name, or snap a photo of the card. The plus button adds it in one tap." },
-  { path: "/wishlist", part: "wishlist", title: "Hunt for a car", text: "List the cars you still need, and tick them off when you find them." },
+  { path: "/wishlist", part: "wishlist", title: "Hunt for a car", text: "Every car you still need gets an empty peg. Tap Found it, and its card fills in." },
   { path: "/friends", part: "friends", title: "Bring your friends", text: "Add collectors you know by username to chat and see what they'll trade." },
   { path: "/trades", part: "trades", title: "Trade with friends", text: "Offer one of your cars for one of theirs, then meet up and swap." },
   { path: "/community", part: "community", title: "Meet the community", text: "One room for every collector who's signed in. Show off a find or ask a question." },

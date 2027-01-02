@@ -4,7 +4,7 @@ import { LINES, catalogDefaults, ownedCount, ownedKey, wishKey, type CatalogCar,
 import type { Car, CarType } from "./cars";
 
 export type SetSlot = {
-  car: { name: string; series: string | null; year: number | null; type: CarType }; // as it would go on the wishlist
+  car: { name: string; series: string | null; year: number | null; type: CarType; photo_url: string | null }; // as it would go on the wishlist
   photo: string | null;
   owned: boolean;
   wishId: string | null;
@@ -86,7 +86,7 @@ function build(list: CatalogCar[], g: { line: { id: string; name: string }; sub:
       const wanted = versions.find((c) => wishKey(catalogDefaults(c)) in wished);
       const c = mine ?? wanted ?? versions.find((v) => v.type === "mainline") ?? versions[0];
       const { name, series, year, type } = catalogDefaults(c);
-      return { car: { name, series, year, type }, photo: c.thumb ?? c.photo, owned: !!mine, wishId: wanted ? wished[wishKey(catalogDefaults(wanted))] : null };
+      return { car: { name, series, year, type, photo_url: c.photo }, photo: c.thumb ?? c.photo, owned: !!mine, wishId: wanted ? wished[wishKey(catalogDefaults(wanted))] : null };
     });
   return { title: g.sub, line: g.line.id === "mainline" ? null : g.line.name, year: g.year, slots };
 }

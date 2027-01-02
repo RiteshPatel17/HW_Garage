@@ -9,60 +9,15 @@ import { askToAdd, askToSignUp, useGuest } from "./guest";
 import { MinusIcon, PlusIcon } from "./icons";
 import { PegCard, PegStrip } from "./peg-card";
 import { Sheet, useCloseSheet } from "./sheet";
-import { toast } from "./toaster";
 import { CAR_GRID, CarImage, CarName, PEG_WALL, StatusBadge } from "./ui";
 import { useHideMoney } from "./stats-panel";
-
-const UNDO_MS = 5000;
+import { useUndoRemove } from "./undo-remove";
 
 export function PegWall({ cars, currency }: { cars: Car[]; currency: Currency }) {
   const [open, setOpen] = useState<{ id: string; from: DOMRect } | null>(null);
-  // Removed cars leave the wall at once but are only deleted when the Undo time is up
-  const [gone, setGone] = useState<string[]>([]);
-  const waiting = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const { gone, remove } = useUndoRemove(removeCar);
   const shown = cars.filter((c) => !gone.includes(c.id));
   const car = open && shown.find((c) => c.id === open.id);
-
-  // Leaving the page counts as "no undo"
-  useEffect(() => {
-    const list = waiting.current;
-    return () => {
-      for (const [id, timer] of list) {
-        clearTimeout(timer);
-        void removeCar(id);
-      }
-      list.clear();
-    };
-  }, []);
-
-  const back = (id: string) => setGone((g) => g.filter((x) => x !== id));
-
-  function remove(c: Car) {
-    setOpen(null);
-    setGone((g) => [...g, c.id]);
-    waiting.current.set(
-      c.id,
-      setTimeout(async () => {
-        waiting.current.delete(c.id);
-        const { ok } = await removeCar(c.id).catch(() => ({ ok: false }));
-        if (ok) return;
-        back(c.id);
-        toast({ text: `Couldn't remove ${c.name}. Please try again.` });
-      }, UNDO_MS),
-    );
-    toast({
-      text: `Removed ${c.name}`,
-      ms: UNDO_MS - 200,
-      action: {
-        label: "Undo",
-        run: () => {
-          clearTimeout(waiting.current.get(c.id));
-          waiting.current.delete(c.id);
-          back(c.id);
-        },
-      },
-    });
-  }
 
   return (
     <div className={PEG_WALL} data-tour="wall">
@@ -95,7 +50,14 @@ export function PegWall({ cars, currency }: { cars: Car[]; currency: Currency })
       </ul>
       {car && (
         <Sheet label={car.name} light from={open!.from} onClose={() => setOpen(null)}>
-          <QuickCard car={car} currency={currency} onRemove={() => remove(car)} />
+          <QuickCard
+            car={car}
+            currency={currency}
+            onRemove={() => {
+              setOpen(null);
+              remove(car);
+            }}
+          />
         </Sheet>
       )}
     </div>
@@ -181,7 +143,7 @@ function QuickCard({ car, currency, onRemove }: { car: Car; currency: Currency; 
             </button>
           ) : (
             <>
-              <HoldButton onDone={onRemove} />
+              <HoldButton name={car.name} onDone={onRemove} />
               <Link href={`/cars/${car.id}`} className="btn btn-primary h-12">
                 All details
               </Link>
@@ -196,7 +158,7 @@ function QuickCard({ car, currency, onRemove }: { car: Car; currency: Currency; 
 const HOLD_MS = 900;
 
 // Removing needs a press and hold (mouse, finger, Space or Enter), so a slip can't do it
-function HoldButton({ onDone }: { onDone: () => void }) {
+export function HoldButton({ name, onDone }: { name: string; onDone: () => void }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -231,7 +193,7 @@ function HoldButton({ onDone }: { onDone: () => void }) {
       onKeyUp={release}
       // Screen readers click instead of holding: ask first
       onClick={(e) => {
-        if (e.detail === 0 && !holding && confirm("Remove this car?")) onDone();
+        if (e.detail === 0 && !holding && confirm(`Remove ${name}?`)) onDone();
       }}
     >
       Hold to remove

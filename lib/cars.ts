@@ -50,6 +50,7 @@ export type WishlistItem = {
   priority: Priority;
   found: boolean;
   notes: string | null;
+  photo_url?: string | null; // null: not looked up yet, "": the wiki has none, missing: migration 015 not run
   created_at: string;
 };
 

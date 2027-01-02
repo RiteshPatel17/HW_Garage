@@ -9,6 +9,8 @@ import { getSettings } from "@/lib/currency";
 import { DELETE_CONFIRM } from "@/lib/site";
 import { normalizeUsername, usernameMessage, usernameProblem, type UsernameProblem } from "@/lib/username";
 import { isAvatar } from "@/lib/avatars";
+import { findModelPhoto } from "@/lib/catalog";
+import { takeQuota } from "@/lib/quota";
 import { pairPhotos, splitPhotos } from "@/lib/catalog-lines";
 import { SHARE_KEYS, type ShareKey } from "@/lib/sharing";
 
@@ -291,9 +293,9 @@ export type QuickWishResult = { ok: true; id: string } | { ok: false; error: str
 
 // The heart in the car search: put a catalog car on the wishlist (once)
 export async function quickAddWish(input: Record<string, unknown>): Promise<QuickWishResult> {
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
   const f = new FormData();
-  for (const k of ["name", "series", "year", "type"]) {
+  for (const k of ["name", "series", "year", "type", "photo_url"]) {
     const v = input?.[k];
     if (typeof v === "string" || typeof v === "number") f.set(k, String(v));
   }
@@ -311,24 +313,46 @@ export async function quickAddWish(input: Record<string, unknown>): Promise<Quic
   const { data: existing } = await match.limit(1).maybeSingle();
   if (existing) return { ok: true, id: existing.id };
 
-  const { data, error } = await supabase.from("wishlist").insert(wish).select("id").single();
+  const add = (row: object) => supabase.from("wishlist").insert(row).select("id").single();
+  let { data, error } = await add({ ...wish, photo_url: safePhotoUrl(text(f, "photo_url", 1500), userId) });
+  if (error?.code === "PGRST204") ({ data, error } = await add(wish)); // photos not set up yet (migration 015)
   if (failed("quickAddWish", error) || !data) return { ok: false, error: GENERIC_ERROR };
   revalidatePath("/", "layout");
   return { ok: true, id: data.id };
 }
 
-export async function toggleWishFound(id: string, found: boolean) {
-  if (!isUuid(id)) return;
+export async function updateWish(id: string, change: { found?: boolean; priority?: string }): Promise<{ ok: boolean }> {
+  const set: { found?: boolean; priority?: string } = {};
+  if (typeof change?.found === "boolean") set.found = change.found;
+  if ((PRIORITIES as readonly string[]).includes(change?.priority ?? "")) set.priority = change.priority;
+  if (!isUuid(id) || !Object.keys(set).length) return { ok: false };
   const { supabase } = await requireUser();
-  failed("toggleWishFound", (await supabase.from("wishlist").update({ found: Boolean(found) }).eq("id", id)).error);
+  if (failed("updateWish", (await supabase.from("wishlist").update(set).eq("id", id)).error)) return { ok: false };
   revalidatePath("/wishlist");
+  return { ok: true };
 }
 
-export async function deleteWish(id: string) {
-  if (!isUuid(id)) return;
+export async function deleteWish(id: string): Promise<{ ok: boolean }> {
+  if (!isUuid(id)) return { ok: false };
   const { supabase } = await requireUser();
-  failed("deleteWish", (await supabase.from("wishlist").delete().eq("id", id)).error);
+  if (failed("deleteWish", (await supabase.from("wishlist").delete().eq("id", id)).error)) return { ok: false };
   revalidatePath("/wishlist");
+  return { ok: true };
+}
+
+// Looks up wiki photos for a few wishes that don't have one yet. The page asks again while there are more.
+export async function findWishPhotos() {
+  const { supabase } = await requireUser();
+  const { data } = await supabase.from("wishlist").select("id, name").is("photo_url", null).order("created_at", { ascending: false }).limit(6);
+  const saved = await Promise.all(
+    (data ?? []).map(async (w) => {
+      if ((await takeQuota(supabase, "lookup")) !== "ok") return false;
+      const photo = await findModelPhoto(w.name).catch(() => undefined);
+      if (photo === undefined) return false; // the wiki didn't answer: try again another time
+      return !failed("findWishPhotos", (await supabase.from("wishlist").update({ photo_url: photo ?? "" }).eq("id", w.id)).error);
+    }),
+  );
+  if (saved.includes(true)) revalidatePath("/wishlist");
 }
 
 // ---------- What a car is worth ----------

@@ -313,6 +313,34 @@ a.peg-hang:focus-visible {
   a.peg-hang { animation: none !important; transform: none !important; }
 }
 
+/* ---------- Wish wall (components/wish-wall.tsx) ----------
+   Hunting: a dashed outline with a ghost of the car. Found: a normal card in full colour. */
+.wish-photo img { transition: filter 0.5s, opacity 0.5s; }
+.wish:not([data-found]) { border: 2px dashed var(--line); box-shadow: none; }
+.wish:not([data-found]) .peg-strip { background: none !important; color: var(--muted); }
+.wish:not([data-found]) .wish-photo { background: none; }
+/* Photos are shot on white: flipped and "screened" on dark, or "multiplied" on light, only the car is left */
+.wish:not([data-found]) .wish-photo img { filter: grayscale(1) invert(1) contrast(1.4); mix-blend-mode: screen; opacity: 0.75; }
+[data-theme="light"] .wish:not([data-found]) .wish-photo img { filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; opacity: 0.5; }
+.wish-open { text-align: left; }
+.wish-open::after { content: ""; position: absolute; inset: 0; border-radius: 9px; }
+.wish-open:focus-visible { outline: none; }
+.wish-open:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (hover: hover) { .wish:not([data-found]):hover { border-color: var(--accent); } }
+.wish-priority {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.wish-priority:has(:checked) { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+.wish-priority:has(:focus-visible) { outline: 2px solid var(--accent); }
+
 /* ---------- Sheet (components/sheet.tsx): quick card and sign-up ---------- */
 .sheet {
   position: fixed;

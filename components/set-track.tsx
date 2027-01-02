@@ -51,16 +51,7 @@ export function SetTrack({ sets }: { sets: CarSet[] }) {
           {have} of {total}
         </p>
       </div>
-      <div className="road" data-done={done || undefined} aria-hidden="true">
-        <svg viewBox="0 0 78 29" className="road-car" style={{ left: `calc((100% - 70px) * ${have / total})` }}>
-          <path fill="currentColor" d="M2 20C2 15 6 13 14 12L26 7C32 4 44 4 52 8L60 12C68 12 74 14 76 18L76 21L2 21Z" />
-          <g fill="var(--brand)" stroke="currentColor" strokeWidth="3">
-            <circle cx="18" cy="22" r="5" />
-            <circle cx="60" cy="22" r="5" />
-          </g>
-        </svg>
-        <div className="track rounded" />
-      </div>
+      <Road share={have / total} />
       <ul className="grid grid-cols-5 gap-x-2 gap-y-5 sm:gap-x-4">
         {set.slots.map((s, i) => {
           const key = `${idOf(set)}-${s.car.name}-${i}`;
@@ -69,6 +60,22 @@ export function SetTrack({ sets }: { sets: CarSet[] }) {
         })}
       </ul>
     </section>
+  );
+}
+
+// How far along you are: a car on a strip of track. share: 0 to 1
+export function Road({ share }: { share: number }) {
+  return (
+    <div className="road" data-done={share === 1 || undefined} aria-hidden="true">
+      <svg viewBox="0 0 78 29" className="road-car" style={{ left: `calc((100% - 70px) * ${share})` }}>
+        <path fill="currentColor" d="M2 20C2 15 6 13 14 12L26 7C32 4 44 4 52 8L60 12C68 12 74 14 76 18L76 21L2 21Z" />
+        <g fill="var(--brand)" stroke="currentColor" strokeWidth="3">
+          <circle cx="18" cy="22" r="5" />
+          <circle cx="60" cy="22" r="5" />
+        </g>
+      </svg>
+      <div className="track rounded" />
+    </div>
   );
 }
 

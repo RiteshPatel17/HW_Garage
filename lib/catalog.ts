@@ -467,10 +467,14 @@ export async function findModelPhoto(name: string): Promise<string | null> {
     formatversion: "2",
   }).toString();
   const data = (await get(url, "json")) as {
-    query?: { pages?: { index: number; original?: { source: string; width: number; height: number } }[] };
+    query?: { pages?: { index: number; title: string; original?: { source: string; width: number; height: number } }[] };
   };
   const pages = [...(data.query?.pages ?? [])].sort((a, b) => a.index - b.index);
+  // The search also finds pages that only mention a word: at least half the words must be in the title
+  const words = name.toLowerCase().match(/[\p{L}\d]{2,}/gu) ?? [];
   for (const p of pages) {
+    const title: string[] = p.title.toLowerCase().match(/[\p{L}\d]{2,}/gu) ?? [];
+    if (words.filter((w) => title.includes(w)).length * 2 < words.length) continue;
     const o = p.original;
     const href = o?.source.match(/^(https:\/\/static\.wikia\.nocookie\.net\/[^?]+?\/revision\/latest)/)?.[1];
     if (href && o && o.width > o.height && !isPlaceholderImage(href)) return sized(href).photo;

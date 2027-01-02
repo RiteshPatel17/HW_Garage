@@ -30,30 +30,6 @@ export function HeaderSkeleton({ subtitle = true, action = false }: { subtitle?:
   );
 }
 
-// A list row: picture, two lines of text, something on the right
-function RowSkeleton({ thumb = "size-14 rounded-xl", round = false }: { thumb?: string; round?: boolean }) {
-  return (
-    <div className="flex items-center gap-4 p-3 sm:p-4">
-      <Bar className={`shrink-0 ${round ? "size-11 rounded-full" : thumb}`} />
-      <div className="min-w-0 flex-1 space-y-2">
-        <Bar className="h-4 w-2/3" />
-        <Bar className="h-3.5 w-1/2" />
-      </div>
-      <Bar className="hidden h-6 w-20 rounded-full sm:block" />
-    </div>
-  );
-}
-
-function RowsCard({ rows = 5, round = false }: { rows?: number; round?: boolean }) {
-  return (
-    <div className="card divide-y divide-line overflow-hidden">
-      {Array.from({ length: rows }, (_, i) => (
-        <RowSkeleton key={i} round={round} />
-      ))}
-    </div>
-  );
-}
-
 // ---------- pages ----------
 
 export function DashboardSkeleton() {
@@ -139,24 +115,16 @@ export function CollectionSkeleton() {
   );
 }
 
-export function WishlistRowsSkeleton() {
-  return (
-    <Loading label="your wishlist">
-      <RowsCard rows={4} round />
-    </Loading>
-  );
-}
-
 export function WishlistSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl">
+    <>
       <HeaderSkeleton />
       <div className="card mb-6 flex gap-2 p-3 sm:p-4" aria-hidden="true">
         <Bar className="h-11 flex-1 rounded-xl" />
         <Bar className="h-11 w-24 rounded-xl" />
       </div>
-      <WishlistRowsSkeleton />
-    </div>
+      <CarGridSkeleton count={4} />
+    </>
   );
 }
 

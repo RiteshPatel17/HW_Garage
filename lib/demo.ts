@@ -3,7 +3,7 @@ import { toCaseLetter, type Car, type WishlistItem } from "./cars";
 import type { CarFilters } from "./data";
 import type { CarSet } from "./sets";
 import type { Requests } from "./requests";
-import type { Trade, TradeCar } from "./trades";
+import type { Trade, TradeCar, WishMatches } from "./trades";
 
 const wiki = (path: string) => `https://static.wikia.nocookie.net/hotwheels/images/${path}/revision/latest/scale-to-width-down/600`;
 const id = (n: number) => `00000000-0000-4000-8000-0000000d00${String(n).padStart(2, "0")}`;
@@ -77,9 +77,10 @@ const wish = (n: number, name: string, series: string, more: Partial<WishlistIte
 });
 
 export const DEMO_WISHLIST: WishlistItem[] = [
-  wish(40, corvette.name, VINTAGE, { priority: "high" }),
-  wish(41, "Ferrari F40 Competizione", "Ferrari", { type: "super_treasure_hunt", priority: "high" }),
-  wish(42, "Datsun 510 Wagon", "Car Culture · Japan Historics 5", { type: "premium", priority: "low" }),
+  wish(40, corvette.name, VINTAGE, { priority: "high", photo_url: corvette.photo_url }),
+  wish(41, "Ferrari F40 Competizione", "Ferrari", { type: "super_treasure_hunt", priority: "high", photo_url: wiki("6/66/FerrariF40Competizione.jpg") }),
+  wish(42, "Datsun 510 Wagon", "Car Culture · Japan Historics 5", { type: "premium", priority: "low", photo_url: wiki("8/8f/HWB13-71DatsunBluebird510Wagon-SeaFoamGreen.jpg") }),
+  wish(43, mercedes.name, VINTAGE, { found: true, photo_url: mercedes.photo_url }),
 ];
 
 export const DEMO_SET: CarSet = {
@@ -87,7 +88,7 @@ export const DEMO_SET: CarSet = {
   line: "Silver Series",
   year: 2026,
   slots: [countach, aston, corvette, civic, mercedes].map((c) => ({
-    car: { name: c.name, series: c.series, year: c.year, type: c.type },
+    car: { name: c.name, series: c.series, year: c.year, type: c.type, photo_url: c.photo_url },
     photo: c.photo_url,
     owned: CARS.includes(c),
     wishId: DEMO_WISHLIST.find((w) => w.name === c.name)?.id ?? null,
@@ -105,6 +106,9 @@ const side = ({ id, name, series, year, case_letter, type, condition, photo_url 
   photo_url,
 });
 
+const SAM = { username: "sample_sam", avatar: "coupe.orange", avatarUrl: null };
+export const DEMO_WISH_MATCHES: WishMatches = { [id(40)]: [{ car: id(19), other: SAM }] };
+
 export const DEMO_TRADES: Trade[] = [
   {
     id: id(60),
@@ -115,7 +119,7 @@ export const DEMO_TRADES: Trade[] = [
     updatedAt: "2026-12-20T12:00:00Z",
     iDone: false,
     theyDone: false,
-    other: { username: "sample_sam", avatar: "coupe.orange", avatarUrl: null },
+    other: SAM,
     give: [side(civic)],
     get: [side(corvette)],
   },
@@ -130,7 +134,7 @@ export const DEMO_REQUESTS: Requests = {
       series: null,
       year: null,
       note: "Any colour!",
-      from: { username: "sample_sam", avatar: "coupe.orange", avatarUrl: null },
+      from: SAM,
       matches: [id(4)],
       offered: null,
     },

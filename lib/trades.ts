@@ -2,7 +2,8 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { isGuest } from "@/lib/guest";
-import { DEMO_TRADES } from "@/lib/demo";
+import { ask } from "@/lib/ask";
+import { DEMO_TRADES, DEMO_WISH_MATCHES } from "@/lib/demo";
 import type { Car } from "@/lib/cars";
 
 export const MAX_TRADE_CARS = 10; // each side; also enforced in the database
@@ -79,6 +80,17 @@ export async function getTradeMatches(): Promise<TradeMatch[]> {
     theyHave: r.they_have as TradeMatch["theyHave"],
     theyWant: r.they_want as TradeMatch["theyWant"],
   }));
+}
+
+// Friends who have a car you're hunting for, by wish (none until migration 015 is run)
+export type WishMatch = { car: string; other: Person };
+export type WishMatches = Record<string, WishMatch[] | undefined>;
+export async function getWishMatches(): Promise<WishMatches> {
+  if (await isGuest()) return DEMO_WISH_MATCHES;
+  const rows = (await ask<Row[]>("wish_matches")) ?? [];
+  const matches: WishMatches = {};
+  for (const r of rows) (matches[r.wish as string] ??= []).push({ car: r.car as string, other: person(r) });
+  return matches;
 }
 
 // Offers and news waiting for you, for the menu badge (0 if anything goes wrong)

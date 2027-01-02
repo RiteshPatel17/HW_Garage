@@ -157,7 +157,7 @@ export default function PrivacyPage() {
       </ul>
       <p>
         Car details and photos come from the Hot Wheels Wiki, case letters from 164custom and news from public news feeds.
-        Our server fetches those; your personal data is never sent to them. Images on the News page load from the
+        Our server fetches those, and looks up car names to find photos; your personal data is never sent to them. Images on the News page load from the
         publishers&apos; websites, which can see your IP address, like any website you visit.
       </p>
 
